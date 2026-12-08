@@ -156,5 +156,22 @@ def current_grades(form):
     return grades, comments
 
 
+# An <img> in a submission's online text; group 2 is its src.
+IMG_SRC = re.compile(r"""(<img\b[^>]*?\bsrc\s*=\s*["'])([^"']+)(["'])""", re.I)
+
+
+def has_online_text(sub):
+    """Whether the online text holds anything: words, or only a pasted image."""
+    content = sub.get("content") or ""
+    return bool(strip_html(content) or IMG_SRC.search(content))
+
+
+def submission_is_empty(sub):
+    """No attached file and no online text: the student submitted nothing.
+    Such a student is absent from the activity, which is not the same as a
+    0, so the scripts report it as absent and never grade it."""
+    return not (sub.get("attachmentfiles") or has_online_text(sub))
+
+
 def strip_html(text):
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text or "")).strip()

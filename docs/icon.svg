@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="232" fill="#f90086"/>
+  <g transform="translate(0 34)">
+    <g fill="none" stroke="#ffffff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+      <!-- two peers -->
+      <circle cx="360" cy="566" r="76"/>
+      <circle cx="664" cy="566" r="76"/>
+      <path d="M240 820 a120 120 0 0 1 240 0"/>
+      <path d="M544 820 a120 120 0 0 1 240 0"/>
+      <!-- the exchange between them, one arrow each way -->
+      <path d="M300 432 Q512 298 724 432"/>
+      <path d="M372 436 L300 432 L328 366"/>
+      <path d="M652 436 L724 432 L696 366"/>
+    </g>
+    <!-- the reference review: a check -->
+    <circle cx="512" cy="210" r="98" fill="#ffffff"/>
+    <path d="M466 212 L498 244 L560 180" fill="none" stroke="#f90086" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

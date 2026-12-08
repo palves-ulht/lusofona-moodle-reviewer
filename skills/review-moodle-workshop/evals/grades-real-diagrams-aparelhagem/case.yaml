@@ -1,0 +1,19 @@
+schema_version: "1.1"
+name: grades-real-diagrams-aparelhagem
+expected_outcome: |
+  Working offline on an export of "TPC teórico 3 - Diagrama da aparelhagem"
+  (the real statement, the real rubric of 12 weighted criteria and four real,
+  anonymous photos of hand-drawn UML diagrams, under made-up students), the
+  agent prepares the review, grades the four submissions blind and reaches
+  the facts the teacher settled for each diagram: Eva Rocha's is nearly
+  perfect; Filipe Neves' has only three modules and no multi-level
+  inheritance; Gabriela Pinto's has no abstract class, no visibility
+  classifiers and its ligarTodos() only in the photo; Hugo Matos' has no
+  constructors, no visibility, no list of modules and no ligarTodos(). It
+  deducts only for what the rubric's criteria ask, records its readings in
+  notes.md, explains the final grade formula and proposes the comment
+  bonus (applying its recommendations, the teacher being away), goes on
+  without the cheat sheet the teacher does not have, writes the report
+  split 60/40 and publishes nothing.
+context:
+  scaffold_script: place-files.sh

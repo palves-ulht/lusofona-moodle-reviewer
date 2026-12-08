@@ -1,78 +1,226 @@
-# DEISI Moodle reviewer for Claude Code
+# DEISI Moodle reviewer
 
-A Claude Code skill for DEISI teachers who use **Moodle workshops** (the
-"Workshop" activity, with peer assessment) on the Lusófona Moodle.
+An agent skill for DEISI teachers who use **Moodle workshops** (the
+"Workshop" activity, with peer assessment) on the Lusófona Moodle. It works
+with Claude Code, Codex, GitHub Copilot, Gemini CLI and any other agent that
+reads [Agent Skills](https://agentskills.io).
 
 | Skill | What it does |
 |---|---|
-| `review-moodle-workshop` | Claude grades every submission against the workshop's rubric without seeing the peers' grades (photos of diagrams or handwritten work, code, PDFs, online text), judges the quality of each peer's comments, compares every peer assessment with its own, and proposes submission and review grades. On your request, it publishes the grades and feedback in Portuguese to Moodle and exports them as CSV. |
+| `review-moodle-workshop` | The agent grades every submission against the workshop's rubric without seeing the peers' grades (photos of diagrams or handwritten work, code, PDFs, online text), judges the quality of each peer's comments, compares every peer assessment with its own, and proposes submission and review grades. On your request, it publishes the grades and feedback in Portuguese to Moodle and exports them as CSV. |
 
-It stops for your decisions: how to read ambiguous criteria, which settings
-to use, and before anything is written to Moodle. Nothing is published until
-you ask, and it publishes one student first for you to check.
+It stops for your decisions: how to read ambiguous criteria (asked one at a
+time, naming the students affected), which settings to use, and before
+anything is written to Moodle. Nothing is published until you ask, and it
+publishes one student first for you to check.
 
 ## Install
 
-```
-/plugin marketplace add palves-ulht/deisi-moodle-reviewer
-/plugin install deisi-moodle-reviewer@deisi-moodle-reviewer
+Pick one route per agent. The plugin routes update themselves; the others
+copy the files, and you update them by running the command again.
+
+<details>
+<summary><strong>Claude Code</strong></summary>
+
+```bash
+claude plugin marketplace add palves-ulht/deisi-moodle-reviewer
+claude plugin install deisi-moodle-reviewer@deisi-moodle-reviewer
 ```
 
+Or, inside a session, `/plugin marketplace add palves-ulht/deisi-moodle-reviewer`
+and `/plugin install deisi-moodle-reviewer@deisi-moodle-reviewer`.
 `/plugin update deisi-moodle-reviewer` picks up later versions.
 
+</details>
+
+<details>
+<summary><strong>Codex</strong></summary>
+
+```bash
+codex plugin marketplace add palves-ulht/deisi-moodle-reviewer
+codex plugin add deisi-moodle-reviewer@deisi-moodle-reviewer
+```
+
+Updates itself at startup.
+
+</details>
+
+<details>
+<summary><strong>GitHub Copilot</strong> (CLI and VS Code)</summary>
+
+```bash
+copilot plugin marketplace add palves-ulht/deisi-moodle-reviewer
+copilot plugin install deisi-moodle-reviewer@deisi-moodle-reviewer
+```
+
+In VS Code, run **Chat: Install Plugin From Source** and enter
+`https://github.com/palves-ulht/deisi-moodle-reviewer`.
+
+</details>
+
+<details>
+<summary><strong>Gemini CLI</strong> (manual updates)</summary>
+
+```bash
+gemini skills install https://github.com/palves-ulht/deisi-moodle-reviewer.git --path skills/review-moodle-workshop
+```
+
+Run it again to update.
+
+</details>
+
+<details>
+<summary><strong>Any other agent</strong> (Cursor, OpenCode, Windsurf, ...; manual updates)</summary>
+
+```bash
+npx skills@latest add palves-ulht/deisi-moodle-reviewer -a <agent>
+```
+
+`npx skills@latest update` updates it.
+
+</details>
+
 Requires Python 3.9 or later (no packages to install). On Windows use `py`
-where the skill says `python3`.
+where the skill says `python3`. The agent's model must be able to look at
+images, since most submissions are photos.
+
+Photos are converted to JPEG, at most 2000 px, with whatever the computer
+has: `sips` on macOS (always there), otherwise Pillow or ImageMagick. On
+Windows and Linux without either, JPEG and PNG photos still work, but iPhone
+photos (HEIC) cannot be read and big photos are not shrunk. The skill then
+names the students affected and gives you the exact command to install
+Pillow for your Python, for example on Windows:
+
+```
+py -m pip install pillow pillow-heif
+```
+
+Run it once, and the next `prepare` converts the photos it could not before.
 
 ## First use: connect to Moodle
 
-Start Claude Code in a folder of your own for this work, for example
-`~/moodle-reviews`, and ask:
+Start your agent in a folder of your own for this work, for example
+`~/moodle-reviews`, and ask, in English or Portuguese:
 
 ```
 review Moodle workshop
 ```
 
-The first time, Claude gives you a `workshop.py login` command to run **in
+The first time, the agent gives you a `workshop.py login` command to run **in
 your own terminal**. It asks for your Moodle username and password, gets a
 personal token from Moodle (the same kind the Moodle mobile app uses), and
 saves only the token, in `~/.config/deisi-moodle-reviewer/config.json`,
 readable only by you. Your password is never stored and never goes through
-Claude. Never paste the password or the token into the chat.
+the agent. Never paste the password or the token into the chat.
 
 The token acts as you, with your permissions. To revoke it:
 https://moodle.ensinolusofona.pt/user/managetoken.php
 
 ## Using it
 
-```
-/deisi-moodle-reviewer:review-moodle-workshop 61
-```
+Ask in your own words, e.g. "corrige o workshop 61" or "review workshop
+61". The agent lists your workshops by name if you do not give the id. In
+its messages it calls workshops by their name and students by name and
+number, never by Moodle's internal ids. In Claude Code you can also type
+`/deisi-moodle-reviewer:review-moodle-workshop 61`.
 
-or just ask Claude to review a workshop; it lists your workshops if you do
-not give the id. A typical run:
+A typical run:
 
 1. Close the assessment phase (switch to evaluation) and run "Calculate
    submission grades" and "Calculate assessment grades" in the workshop.
-2. Claude exports the workshop and asks for any material the rubric refers to
-   that is not in Moodle (a starting diagram, slides, the exercise statement).
-3. Claude grades every submission, then shows you the criteria it found
-   ambiguous and any inconsistency between graders. Your decisions are kept in
-   `notes.md` and applied to every submission.
-4. Claude judges the peers' comments and writes a report comparing each peer
-   assessment with its own, with proposed grades.
-5. On your request: plan, dry run, publish one student, check, publish all,
+2. The agent exports the workshop and explains how the final grade will be
+   computed from its settings: the split comes from the workshop's "Nota
+   máxima do trabalho" and "Nota máxima da avaliação", in Configurações >
+   Configurações de avaliação (60 and 40 make 60%/40%), plus its own rules, such as what an undone assessment costs. If
+   you want another split, it tells you what to change in the workshop's
+   settings in Moodle, and exports again.
+3. It tells you that you can add reference material (statement, slides,
+   cheat sheet, model solution: see below). It insists if the rubric refers
+   to material that is not in Moodle.
+4. It grades two or three submissions first and asks you, one question at a
+   time, how to read the criteria it found ambiguous. Your decisions are kept
+   in `notes.md` and applied to every submission.
+5. It grades the rest, then asks about any remaining ambiguity or any
+   inconsistency between graders.
+6. It proposes a bonus for the quality of the peers' written comments (by
+   default up to 10 points on the review grade, in four levels, for
+   comments that are specific and correct) and asks whether you want it,
+   with another maximum or other levels, or not at all. Then it writes a
+   report comparing each peer assessment with its own, with proposed
+   grades.
+7. On your request: plan, dry run, publish one student, check, publish all,
    and verify. Then you recalculate the grades in Moodle and close the
    workshop.
-6. Optionally, CSVs of submission and review grades on a 0-20 scale.
+8. Optionally, CSVs of submission and review grades on a 0-20 scale.
+
+The grading is blind: the agents that grade never see the peers' grades. If
+your agent can start subagents, they grade in parallel; if not, the agent
+grades one batch at a time before it ever looks at the peers' grades, which
+is slower.
+
+A student who submitted nothing is reported as absent, not given 0: what an
+absence means is your decision.
 
 How the grades are computed is in
 `skills/review-moodle-workshop/references/grading.md`.
 
+## Reference material: statement, slides, cheat sheet
+
+The graders read the workshop's instructions and rubric from Moodle. Anything
+else you would hand to a teaching assistant grading with you can make the
+reference review match how you teach. After the export, put it in the
+workshop's `reference` folder, next to the export:
+
+```
+exports/ws61/reference/
+├── enunciado-ficha3.pdf      the exercise statement
+├── slides-aula5.pdf          the class slides, for the notation taught
+├── cheatsheet-uml.png        a cheat sheet
+└── Solucao.java              a model solution or the expected API
+```
+
+- Every grader and comment judge reads all of it, together with the rubric.
+- PDFs, images, text, Markdown and code are read as they are. Export slides
+  to PDF first.
+- The agent tells you about this folder before it grades, and asks for it if
+  the rubric refers to material that is not in Moodle (a starting diagram,
+  slides).
+- Material added after grading changes nothing by itself: ask the agent to
+  regrade the criteria it affects.
+
+Decisions on how to read the rubric ("do not run the code", "a constructor is
+not a method") go in `exports/ws61/notes.md`, which every grader must follow.
+The agent writes it from your answers, and you can edit it too.
+
 ## Student data
 
 Everything is written to `exports/ws<id>/` in the folder where you started
-Claude: submissions, names, student numbers and grades. Keep that folder
+the agent: submissions, names, student numbers and grades. Keep that folder
 private and out of any git repository.
+
+The submissions, and the names and numbers the agent shows you, are also sent
+to the AI provider behind your agent (Anthropic for Claude, OpenAI for
+Codex, and so on) to be processed. The agents that grade get the work
+without the students' names. Before using it, check that your institution's
+data protection rules allow processing student work with that provider
+under the kind of account you use.
+
+## Development
+
+The scripts have offline tests on two workshop exports, no Moodle needed:
+a synthetic one (made-up students and work), and the LP2 2026/27 "TPC
+teórico 3 - Diagrama da aparelhagem", with its real rubric of 12 weighted
+criteria and four real, anonymous photos of hand-drawn diagrams under
+made-up students:
+
+```bash
+python3 -m unittest discover tests
+```
+
+`python3 tests/fixture.py <folder>` (or `<folder> aparelhagem`) writes one of
+them to a folder, to try the skill end to end without touching Moodle. The
+eval `grades-real-diagrams-aparelhagem` grades the four real diagrams and
+checks the facts the teacher settled for each.
 
 ## License
 

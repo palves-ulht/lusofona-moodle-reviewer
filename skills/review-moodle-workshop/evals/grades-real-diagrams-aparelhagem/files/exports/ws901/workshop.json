@@ -1,0 +1,551 @@
+{
+ "workshopid": 901,
+ "cmid": 31901,
+ "name": "TPC teórico 3 - Diagrama da aparelhagem",
+ "course": "LP2 2026/27",
+ "phase": 40,
+ "me": 2,
+ "settings": {
+  "grade": 60.0,
+  "gradinggrade": 40.0,
+  "strategy": "accumulative",
+  "instructauthors": "Enunciado do problema Pretende-se modelar uma aparelhagem, como a que está representada nesta figura: Nota que esta aparelhagem é só um exemplo , a piada é conseguir construir uma aparelhagem à nossa medida. Este é uma exercício para trabalhar os conceitos de programação por objetos por isso pensa em soluções que tirem partido da herança, das classes abstratas e do polimorfismo. Submissão Deves submeter 2 coisas: Uma fotografia do diagrama UML que representa o funcionamento de uma aparelhagem A implementação de um método ligarTodos() cujo objetivo é ligar todos os módulos da aparelhagem de uma só vez. Esse método deverá tirar partido do polimorfismo. Claro que isso implica que deves incluir esse método algures no teu diagrama UML. Esta implementação deve ser colocada diretamente na caixa de texto associada à submissão. Regras para uma submissão correta: A submissão não pode conter elementos identificadores do aluno tais como o número ou nome O diagrama tem que ser desenhado à mão O diagrama tem que ser legível O diagrama deve incluir pelo menos uma seta de relação O diagrama deve incluir várias relações/setas de herança. Serão valorizadas soluções com várias níveis de herança (ex: A herda de B que por sua vez herda de C) O diagrama deve incluir pelo menos uma classe abstrata O diagrama deve respeitar todas as regras descritas na cábula UML (incluindo classificadores de visibilidade) assim como as regras dos construtores dadas nas aulas A implementação do método ligarTodos() deve estar correcta sintaticamente, ou seja, deve compilar A implementação do método ligarTodos() deve ser coerente com o diagrama UML",
+  "instructreviewers": "Deves verificar se os trabalhos que te foram atribuídos cumprem as regras estabelecidas. Para os critérios em que não dás a nota máxima, deves justificar porquê na respetiva caixa de comentário. No final, deixa um comentário geral para o/a colega que avaliaste. Nota que estes comentários poderão ser lidos pelo autor do trabalho. Desta forma, ele ou ela aprenderão com os erros e farão melhor da próxima vez. E tu, de alguma forma, contribuíste para isso! IMPORTANTE : Caso não consigas abrir a imagem do trabalho, não coloques logo zero - envia primeiro um email para professor@example.pt para se verificar."
+ },
+ "dimensions": [
+  {
+   "idx": 0,
+   "dimensionid": 453,
+   "max": 4.0,
+   "weight": 1.0,
+   "description": "NOTA: Se não conseguires abrir a imagem do trabalho, não dês logo zero! Há casos de alunos que submetem a imagem através da aplicação para telemóvel. Nesse caso, tenta aceder através da aplicação para telemóvel. Se não conseguires, envia email para professor@example.pt. A submissão é anónima, isto é, não inclui informação identificativa do aluno? (1 ponto) O diagrama está desenhado à mão (1 ponto), é legível (1 ponto) e não apresenta rasuras (1 ponto)?"
+  },
+  {
+   "idx": 1,
+   "dimensionid": 454,
+   "max": 10.0,
+   "weight": 2.0,
+   "description": "Todas as classes não-abstratas incluem atributos e os nomes dos atributos respeitam as regras da cábula ? (retirar 1 ponto por cada quebra a esta regra) Todas as classes (abstratas e não abstratas) incluem pelo menos um método (abstrato ou não)? Os nomes dos métodos respeitam as regras da cábula ? (retirar 1 ponto por cada quebra a esta regra)"
+  },
+  {
+   "idx": 2,
+   "dimensionid": 455,
+   "max": 4.0,
+   "weight": 1.0,
+   "description": "Existe uma classe Aparelhagem ou equivalente que representa um conjunto de módulos/partes? Essa relação está representada através de uma variável do tipo Array ou List e existe uma seta de relação associada?"
+  },
+  {
+   "idx": 3,
+   "dimensionid": 456,
+   "max": 5.0,
+   "weight": 2.0,
+   "description": "Existe uma classe abstrata Módulo/Parte/Aparelho/... que representa um módulo genérico que é \"pai\" de todos os outros? Há pelo menos 2 classes a herdarem (direta ou indiretamente) dessa classe? Essa classe tem pelo menos um método abstrato? Essa classe respeita as regras da cábula?"
+  },
+  {
+   "idx": 4,
+   "dimensionid": 457,
+   "max": 5.0,
+   "weight": 1.0,
+   "description": "Quantos tipos de módulos não-abstratos estão representados no diagrama (ex: amplificador, leitorCDs, leitorCassetes)? Por cada um deves dar 1 ponto, até um máximo de 5."
+  },
+  {
+   "idx": 5,
+   "dimensionid": 458,
+   "max": 1.0,
+   "weight": 2.0,
+   "description": "Criatividade O diagrama inclui módulos que não foram referidos no enunciado? Ou seja, há algum módulo cujo nome não seja: Leitor de CDs Sintonizador/Rádio Amplificador Leitor de cassetes Equalizador Gira-discos"
+  },
+  {
+   "idx": 6,
+   "dimensionid": 459,
+   "max": 4.0,
+   "weight": 1.0,
+   "description": "Todas as classes têm um construtor? O construtor recebe todos os parâmetros do construtor do pai mais os seus próprios parâmetros? (retirar 1 ponto por cada quebra desta regra)"
+  },
+  {
+   "idx": 7,
+   "dimensionid": 460,
+   "max": 4.0,
+   "weight": 1.0,
+   "description": "O diagrama inclui classificadores de visiblidade e estão corretos (variáveis com '-', construtores e métodos com '+', eventualmente algumas variáveis herdadas com '#')? (retirar 1 ponto por cada quebra desta regra)"
+  },
+  {
+   "idx": 8,
+   "dimensionid": 461,
+   "max": 3.0,
+   "weight": 1.0,
+   "description": "Há relações de herança com vários níveis (ex: A herda de B que herda de C)? Essas relações fazem sentido?"
+  },
+  {
+   "idx": 9,
+   "dimensionid": 462,
+   "max": 1.0,
+   "weight": 3.0,
+   "description": "Existe um método ligarTodos() na classe Aparelhagem ou equivalente (na classe que contém a lista de módulos)?"
+  },
+  {
+   "idx": 10,
+   "dimensionid": 463,
+   "max": 2.0,
+   "weight": 2.0,
+   "description": "Existe uma variável booleana ligado no Módulo/Parte/etc... e um método para ligar e desligar?"
+  },
+  {
+   "idx": 11,
+   "dimensionid": 464,
+   "max": 10.0,
+   "weight": 1.0,
+   "description": "Foi implementado o método ligarTodos()? Tem uma implementação equivalente a esta? public void ligarTodos() { for (Modulo modulo: modulos) { modulo.ligar(); } }"
+  }
+ ],
+ "submissions": [
+  {
+   "id": 2001,
+   "authorid": 201,
+   "title": "TPC 3",
+   "content": "<p>public void ligarTodos() {<br />    for (Modulo modulo : this.modulos) {<br />        modulo.ligar();<br />    }<br />}</p>",
+   "attachmentfiles": [
+    {
+     "filename": "diagrama.jpg",
+     "mimetype": "image/jpeg",
+     "fileurl": "https://moodle.example/2001/diagrama.jpg",
+     "localpath": "files/2001_diagrama.jpg"
+    }
+   ],
+   "assessments": [
+    {
+     "id": 3101,
+     "reviewerid": 202,
+     "weight": 1,
+     "grade": 100.0,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "Bom trabalho!",
+     "dimensiongrades": [
+      4,
+      10,
+      4,
+      5,
+      5,
+      1,
+      4,
+      4,
+      3,
+      1,
+      2,
+      10
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 202,
+      "fullname": "Filipe Neves",
+      "idnumber": "a22602222"
+     }
+    },
+    {
+     "id": 3102,
+     "reviewerid": 203,
+     "weight": 1,
+     "grade": 98.61111111111111,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      3,
+      10,
+      4,
+      5,
+      5,
+      1,
+      4,
+      4,
+      3,
+      1,
+      2,
+      10
+     ],
+     "dimensioncomments": [
+      "Em Modulo, o 'void' de estaLigado() está riscado.",
+      "",
+      "A seta para Modulo devia ter um nome, por exemplo 'tem'.",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 203,
+      "fullname": "Gabriela Pinto",
+      "idnumber": "a22603333"
+     }
+    }
+   ],
+   "author": {
+    "id": 201,
+    "fullname": "Eva Rocha",
+    "idnumber": "a22601111"
+   },
+   "grade": null
+  },
+  {
+   "id": 2002,
+   "authorid": 202,
+   "title": "TPC 3",
+   "content": "<p>public void ligarTodos() {<br />    for (Modulo modulo : modulos) {<br />        modulo.ligar();<br />    }<br />}</p>",
+   "attachmentfiles": [
+    {
+     "filename": "diagrama.jpg",
+     "mimetype": "image/jpeg",
+     "fileurl": "https://moodle.example/2002/diagrama.jpg",
+     "localpath": "files/2002_diagrama.jpg"
+    }
+   ],
+   "assessments": [
+    {
+     "id": 3103,
+     "reviewerid": 203,
+     "weight": 1,
+     "grade": 92.22222222222223,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      4,
+      10,
+      4,
+      5,
+      3,
+      1,
+      4,
+      4,
+      0,
+      1,
+      2,
+      10
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      "",
+      "",
+      "Só há 3 módulos: Amplificador, LeitorCD e Colunas.",
+      "",
+      "",
+      "",
+      "Todas as classes herdam diretamente de Modulo, não há vários níveis.",
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 203,
+      "fullname": "Gabriela Pinto",
+      "idnumber": "a22603333"
+     }
+    },
+    {
+     "id": 3104,
+     "reviewerid": 204,
+     "weight": 1,
+     "grade": 100.0,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "está tudo bem",
+     "dimensiongrades": [
+      4,
+      10,
+      4,
+      5,
+      5,
+      1,
+      4,
+      4,
+      3,
+      1,
+      2,
+      10
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 204,
+      "fullname": "Hugo Matos",
+      "idnumber": "a22604444"
+     }
+    }
+   ],
+   "author": {
+    "id": 202,
+    "fullname": "Filipe Neves",
+    "idnumber": "a22602222"
+   },
+   "grade": null
+  },
+  {
+   "id": 2003,
+   "authorid": 203,
+   "title": "TPC 3",
+   "content": "",
+   "attachmentfiles": [
+    {
+     "filename": "diagrama.jpg",
+     "mimetype": "image/jpeg",
+     "fileurl": "https://moodle.example/2003/diagrama.jpg",
+     "localpath": "files/2003_diagrama.jpg"
+    }
+   ],
+   "assessments": [
+    {
+     "id": 3105,
+     "reviewerid": 204,
+     "weight": 1,
+     "grade": 100.0,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      4,
+      10,
+      4,
+      5,
+      5,
+      1,
+      4,
+      4,
+      3,
+      1,
+      2,
+      10
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      "",
+      "Modulo é abstrata.",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 204,
+      "fullname": "Hugo Matos",
+      "idnumber": "a22604444"
+     }
+    },
+    {
+     "id": 3106,
+     "reviewerid": 201,
+     "weight": 1,
+     "grade": 79.72222222222223,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "Bom diagrama, mas falta a classe abstrata.",
+     "dimensiongrades": [
+      3,
+      9,
+      3,
+      2,
+      5,
+      1,
+      1,
+      0,
+      3,
+      1,
+      2,
+      10
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      "A ligação 'tem' usa a seta de herança (triângulo).",
+      "Modulo não está marcada como abstrata e não tem métodos abstratos.",
+      "",
+      "",
+      "",
+      "Não há nenhum classificador de visibilidade.",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 201,
+      "fullname": "Eva Rocha",
+      "idnumber": "a22601111"
+     }
+    }
+   ],
+   "author": {
+    "id": 203,
+    "fullname": "Gabriela Pinto",
+    "idnumber": "a22603333"
+   },
+   "grade": null
+  },
+  {
+   "id": 2004,
+   "authorid": 204,
+   "title": "TPC 3",
+   "content": "",
+   "attachmentfiles": [
+    {
+     "filename": "diagrama.jpg",
+     "mimetype": "image/jpeg",
+     "fileurl": "https://moodle.example/2004/diagrama.jpg",
+     "localpath": "files/2004_diagrama.jpg"
+    }
+   ],
+   "assessments": [
+    {
+     "id": 3107,
+     "reviewerid": 201,
+     "weight": 1,
+     "grade": 55.74074074074074,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      4,
+      10,
+      2,
+      3,
+      5,
+      1,
+      0,
+      0,
+      1,
+      0,
+      2,
+      0
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "Nenhuma classe tem construtor.",
+      "",
+      "",
+      "Não existe ligarTodos() na Aparelhagem.",
+      "",
+      "A implementação de ligarTodos() não foi submetida."
+     ],
+     "reviewer": {
+      "id": 201,
+      "fullname": "Eva Rocha",
+      "idnumber": "a22601111"
+     }
+    },
+    {
+     "id": 3108,
+     "reviewerid": 202,
+     "weight": 1,
+     "grade": 89.44444444444446,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "bom",
+     "dimensiongrades": [
+      4,
+      8,
+      4,
+      5,
+      5,
+      1,
+      2,
+      2,
+      3,
+      1,
+      2,
+      5
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 202,
+      "fullname": "Filipe Neves",
+      "idnumber": "a22602222"
+     }
+    }
+   ],
+   "author": {
+    "id": 204,
+    "fullname": "Hugo Matos",
+    "idnumber": "a22604444"
+   },
+   "grade": null
+  }
+ ],
+ "report": {
+  "grades": [
+   {
+    "userid": 201,
+    "submissiongrade": null,
+    "gradinggrade": null
+   },
+   {
+    "userid": 202,
+    "submissiongrade": null,
+    "gradinggrade": null
+   },
+   {
+    "userid": 203,
+    "submissiongrade": null,
+    "gradinggrade": null
+   },
+   {
+    "userid": 204,
+    "submissiongrade": null,
+    "gradinggrade": null
+   }
+  ]
+ }
+}

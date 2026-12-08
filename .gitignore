@@ -5,3 +5,5 @@ __pycache__/
 *.pyc
 .DS_Store
 .idea/
+# except the made-up workshop the evals run on (tests/fixture.py)
+!skills/review-moodle-workshop/evals/*/files/exports/

@@ -20,13 +20,19 @@ Guide the teacher through this; do not do it for them.
    `scripts/` folder filled in, for example:
 
    ```
-   python3 "/Users/<them>/.claude/plugins/.../scripts/workshop.py" login
+   python3 "<folder of this skill>/scripts/workshop.py" login
    ```
 
+   The folder depends on the agent and how the skill was installed (for
+   example under `~/.claude/plugins/`, `~/.codex/plugins/` or
+   `~/.gemini/skills/`): use the real absolute path of the folder holding
+   this skill's SKILL.md.
+
 2. Ask them to run it **in their own terminal window**, not through you and
-   not with the `!` prefix. The command asks for the username and password
-   interactively, with the password hidden; that only works in a real
-   terminal, and it keeps the password out of this conversation.
+   not through any shortcut that runs commands inside this conversation
+   (such as Claude Code's `!` prefix). The command asks for the username and
+   password interactively, with the password hidden; that only works in a
+   real terminal, and it keeps the password out of this conversation.
 
 3. They type the username they use to sign in to Moodle and their password.
    The script sends them once to `https://moodle.ensinolusofona.pt/login/token.php`

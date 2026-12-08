@@ -1,0 +1,319 @@
+{
+ "workshopid": 900,
+ "cmid": 31900,
+ "name": "Ficha 3 - Classes",
+ "course": "LP2 2026/27",
+ "phase": 40,
+ "me": 2,
+ "settings": {
+  "grade": 60.0,
+  "gradinggrade": 40.0,
+  "strategy": "accumulative",
+  "instructauthors": "Submete o código Java da ficha 3, ou uma foto do diagrama de classes UML desenhado à mão.",
+  "instructreviewers": "Avalia segundo os critérios."
+ },
+ "dimensions": [
+  {
+   "idx": 0,
+   "dimensionid": 501,
+   "max": 4.0,
+   "weight": 1.0,
+   "description": "A classe Funcionario tem os atributos nome e salario, com tipos."
+  },
+  {
+   "idx": 1,
+   "dimensionid": 502,
+   "max": 2.0,
+   "weight": 3.0,
+   "description": "Cada classe tem pelo menos um método (abstrato ou não)."
+  },
+  {
+   "idx": 2,
+   "dimensionid": 503,
+   "max": 10.0,
+   "weight": 2.0,
+   "description": "calcularMedia() devolve a média dos salários como double."
+  }
+ ],
+ "submissions": [
+  {
+   "id": 1001,
+   "authorid": 101,
+   "title": "Projeto",
+   "content": "",
+   "attachmentfiles": [
+    {
+     "filename": "projeto.zip",
+     "mimetype": "application/zip",
+     "fileurl": "https://moodle.example/1001/projeto.zip",
+     "localpath": "files/1001_projeto.zip"
+    }
+   ],
+   "assessments": [
+    {
+     "id": 3001,
+     "reviewerid": 102,
+     "weight": 1,
+     "grade": 100.0,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      4,
+      2,
+      10
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      "Está tudo bem"
+     ],
+     "reviewer": {
+      "id": 102,
+      "fullname": "Bruno Costa",
+      "idnumber": "a22504567"
+     }
+    },
+    {
+     "id": 3002,
+     "reviewerid": 103,
+     "weight": 1,
+     "grade": 50.833333333333336,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      3,
+      1,
+      4
+     ],
+     "dimensioncomments": [
+      "Faltam os tipos em ArrayList",
+      "Empresa não tem métodos além do construtor",
+      "calcularMedia() devolve int e conta funcionários em vez de somar salários"
+     ],
+     "reviewer": {
+      "id": 103,
+      "fullname": "Carla Mendes",
+      "idnumber": "a22507890"
+     }
+    },
+    {
+     "id": 3003,
+     "reviewerid": 2,
+     "weight": 1,
+     "grade": 44.166666666666664,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      3,
+      1,
+      2
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 2,
+      "fullname": "Professora Teste",
+      "idnumber": ""
+     }
+    }
+   ],
+   "author": {
+    "id": 101,
+    "fullname": "Ana Silva",
+    "idnumber": "a22501234"
+   },
+   "grade": null
+  },
+  {
+   "id": 1002,
+   "authorid": 102,
+   "title": "Diagrama",
+   "content": "",
+   "attachmentfiles": [
+    {
+     "filename": "diagrama.jpg",
+     "mimetype": "image/jpeg",
+     "fileurl": "https://moodle.example/1002/diagrama.jpg",
+     "localpath": "files/1002_diagrama.jpg"
+    },
+    {
+     "filename": "IMG_0042.HEIC",
+     "mimetype": "image/heic",
+     "fileurl": "https://moodle.example/1002/IMG_0042.HEIC",
+     "localpath": "files/1002_IMG_0042.HEIC"
+    }
+   ],
+   "assessments": [
+    {
+     "id": 3004,
+     "reviewerid": 101,
+     "weight": 1,
+     "grade": 93.33333333333333,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "bom trabalho",
+     "dimensiongrades": [
+      4,
+      2,
+      8
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 101,
+      "fullname": "Ana Silva",
+      "idnumber": "a22501234"
+     }
+    },
+    {
+     "id": 3005,
+     "reviewerid": 104,
+     "weight": 1,
+     "grade": null,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      null,
+      null,
+      null
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 104,
+      "fullname": "Diogo Lopes",
+      "idnumber": "a22502468"
+     }
+    }
+   ],
+   "author": {
+    "id": 102,
+    "fullname": "Bruno Costa",
+    "idnumber": "a22504567"
+   },
+   "grade": null
+  },
+  {
+   "id": 1003,
+   "authorid": 103,
+   "title": "Texto",
+   "content": "<p><img src=\"https://moodle.example/webservice/pluginfile.php/9/mod_workshop/submission_content/1003/image.jpg\" alt=\"\"></p>",
+   "contentfiles": [
+    {
+     "filename": "image.jpg",
+     "mimetype": "image/jpeg",
+     "fileurl": "https://moodle.example/1003/image.jpg",
+     "localpath": "files/1003_texto-online-image.jpg"
+    }
+   ],
+   "attachmentfiles": [],
+   "assessments": [
+    {
+     "id": 3006,
+     "reviewerid": 104,
+     "weight": 1,
+     "grade": 75.0,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      2,
+      2,
+      5
+     ],
+     "dimensioncomments": [
+      "Faltam os tipos",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 104,
+      "fullname": "Diogo Lopes",
+      "idnumber": "a22502468"
+     }
+    },
+    {
+     "id": 3007,
+     "reviewerid": 101,
+     "weight": 1,
+     "grade": 100.0,
+     "gradinggrade": null,
+     "gradinggradeover": null,
+     "feedbackauthor": "",
+     "dimensiongrades": [
+      4,
+      2,
+      10
+     ],
+     "dimensioncomments": [
+      "",
+      "",
+      ""
+     ],
+     "reviewer": {
+      "id": 101,
+      "fullname": "Ana Silva",
+      "idnumber": "a22501234"
+     }
+    }
+   ],
+   "author": {
+    "id": 103,
+    "fullname": "Carla Mendes",
+    "idnumber": "a22507890"
+   },
+   "grade": null
+  },
+  {
+   "id": 1004,
+   "authorid": 104,
+   "title": "",
+   "content": "",
+   "attachmentfiles": [],
+   "assessments": [],
+   "author": {
+    "id": 104,
+    "fullname": "Diogo Lopes",
+    "idnumber": "a22502468"
+   },
+   "grade": null
+  }
+ ],
+ "report": {
+  "grades": [
+   {
+    "userid": 101,
+    "submissiongrade": null,
+    "gradinggrade": null
+   },
+   {
+    "userid": 102,
+    "submissiongrade": null,
+    "gradinggrade": null
+   },
+   {
+    "userid": 103,
+    "submissiongrade": null,
+    "gradinggrade": null
+   },
+   {
+    "userid": 104,
+    "submissiongrade": null,
+    "gradinggrade": null
+   }
+  ]
+ }
+}

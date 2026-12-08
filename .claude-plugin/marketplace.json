@@ -4,17 +4,14 @@
     "name": "Pedro Alves",
     "url": "https://github.com/palves-ulht"
   },
-  "description": "Claude Code skills for DEISI teachers who use Moodle workshops at Lusófona.",
+  "description": "Agent skills for DEISI teachers who use Moodle workshops at Lusófona.",
   "plugins": [
     {
       "name": "deisi-moodle-reviewer",
       "source": "./",
-      "description": "Review a peer-assessed Moodle workshop with Claude: grade every submission against the rubric, check the peers' assessments and comments, and publish grades and feedback to Moodle.",
-      "version": "1.0.0",
-      "license": "Apache-2.0",
-      "skills": [
-        "./skills/review-moodle-workshop"
-      ]
+      "description": "Review a peer-assessed Moodle workshop with an AI agent: grade every submission against the rubric, check the peers' assessments and comments, and publish grades and feedback to Moodle.",
+      "category": "education",
+      "keywords": ["moodle", "workshop", "peer-assessment", "grading"]
     }
   ]
 }

@@ -1,20 +1,22 @@
-"""Compare peer assessments with Claude's review and render the results file.
+"""Compare peer assessments with the reference review and render the results file.
 
 Everything here is offline: it reads the export written by `workshop.py
-export` and the per-submission reviews Claude wrote under `claude/`.
+export` and the per-submission reference reviews the grading agents wrote
+under `reference-reviews/`.
 
 Two grades are computed per student:
 
 - submission grade: Moodle's own, the weighted mean of the peer assessments
-  that were filled in, with Claude's review added as one more assessment with
+  that were filled in, with the reference review added as one more assessment with
   a heavier weight.
-- review grade: how close each of the student's assessments is to Claude's,
+- review grade: how close each of the student's assessments is to the
+  reference review's,
   criterion by criterion. Moodle's grading grade measures agreement with the
   other reviewers instead, and so rewards whoever sides with a generous
   majority.
 
 For reference, the review grade is also computed with Moodle's own method
-("comparison with the best assessment"), with Claude's review added to every
+("comparison with the best assessment"), with the reference review added to every
 submission as one more assessment with a heavier weight. That method squeezes
 most reviewers into a narrow band, so a poor reviewer loses little.
 """
@@ -26,67 +28,183 @@ import statistics
 import unicodedata
 from pathlib import Path
 
-from moodle import MoodleError, assessment_grade, strip_html
+from moodle import MoodleError, assessment_grade, strip_html, submission_is_empty
+
+# Folder next to workshop.json holding the reference reviews, one
+# <submissionid>.json each, written by the grading agents.
+REVIEWS = "reference-reviews"
 
 CONFIDENCE = ("high", "medium", "low")
 
 
 # ------------------------------------------------------------------ loading
 
-def load_claude_reviews(folder, dims):
-    """{submissionid: review} for every valid file in claude/. A malformed
-    file is an error rather than a silent skip: it means the grading step
-    went wrong and the report would quietly lose that submission.
+def _read_json(path):
+    try:
+        value = json.loads(Path(path).read_text())
+    except (OSError, ValueError) as error:
+        raise MoodleError(f"{Path(path).name}: not valid JSON ({error})")
+    if not isinstance(value, dict):
+        raise MoodleError(f"{Path(path).name}: expected a JSON object")
+    return value
+
+
+def _id_matches(value, path, key):
+    """The id inside a file must be the one in its name: a grader that wrote
+    one submission's review under another's name would otherwise grade the
+    wrong student silently."""
+    try:
+        same = int(value.get(key)) == int(Path(path).stem)
+    except (TypeError, ValueError):
+        same = False
+    if not same:
+        raise MoodleError(f"{Path(path).name}: {key} must be {Path(path).stem}, "
+                          f"not {value.get(key)!r}")
+
+
+def read_reference_review(path, dims):
+    """One review from reference-reviews/, checked: right id, one integer-or-number
+    grade within range and one non-empty comment per criterion, a known
+    confidence. Raises MoodleError naming the file and the problem."""
+    review = _read_json(path)
+    where = f"{Path(path).name}:"
+    _id_matches(review, path, "submissionid")
+    grades, comments = review.get("grades"), review.get("comments")
+    if not isinstance(grades, list) or len(grades) != len(dims):
+        raise MoodleError(f"{where} expected {len(dims)} grades")
+    if not isinstance(comments, list) or len(comments) != len(dims):
+        raise MoodleError(f"{where} expected {len(dims)} comments")
+    for g, c, d in zip(grades, comments, dims):
+        if (isinstance(g, bool) or not isinstance(g, (int, float))
+                or not 0 <= g <= d["max"]):
+            raise MoodleError(f"{where} criterion {d['idx'] + 1}: grade {g!r} "
+                              f"outside 0..{d['max']:g}")
+        if not isinstance(c, str) or not c.strip():
+            raise MoodleError(f"{where} criterion {d['idx'] + 1}: comment is empty")
+    if review.get("confidence") not in CONFIDENCE:
+        raise MoodleError(f"{where} confidence must be one of {CONFIDENCE}")
+    review["grade"] = assessment_grade(grades, dims)
+    return review
+
+
+def load_reference_reviews(folder, dims):
+    """{submissionid: review} for every file in reference-reviews/. A malformed file is
+    an error rather than a silent skip: it means the grading step went wrong
+    and the report would quietly lose that submission.
     """
-    reviews = {}
-    for path in sorted(Path(folder).glob("*.json")):
-        review = json.loads(path.read_text())
-        where = f"{path.name}:"
-        grades, comments = review.get("grades"), review.get("comments")
-        if not isinstance(grades, list) or len(grades) != len(dims):
-            raise MoodleError(f"{where} expected {len(dims)} grades")
-        if not isinstance(comments, list) or len(comments) != len(dims):
-            raise MoodleError(f"{where} expected {len(dims)} comments")
-        for g, d in zip(grades, dims):
-            if not isinstance(g, (int, float)) or not 0 <= g <= d["max"]:
-                raise MoodleError(f"{where} idx {d['idx']}: {g!r} outside 0..{d['max']:g}")
-        if review.get("confidence") not in CONFIDENCE:
-            raise MoodleError(f"{where} confidence must be one of {CONFIDENCE}")
-        review["grade"] = assessment_grade(grades, dims)
-        reviews[int(review["submissionid"])] = review
-    return reviews
+    return {int(path.stem): read_reference_review(path, dims)
+            for path in sorted(Path(folder).glob("*.json"))}
 
 
-# Most a peer assessment's review score can gain for its comments, in points
-# out of 100. Claude awards it only for comments that are correct against the
-# submission.
-BONUS_MAX = 10
+# The comment bonus the skill proposes to the teacher: up to this many
+# points out of 100 on a peer assessment's review score, for comments that
+# are correct against the submission. The teacher decides the actual
+# maximum, 0 for no bonus, and `workshop.py bonus` stores it in BONUS_FILE.
+DEFAULT_BONUS_MAX = 10
+
+# What an allocated assessment left undone costs the reviewer, as the
+# teacher chooses: "final", the whole activity (submission and review
+# grades 0), or "review", only that assessment (0 in the review grade).
+MISSED_RULES = ("final", "review")
+DEFAULT_MISSED = "final"
+
+# The teacher's decisions, written by `workshop.py decide`, read by every
+# command that computes grades, so the report and the plan always agree.
+DECISIONS_FILE = "decisions.json"
 
 
-def load_bonus(folder):
-    """{assessmentid: judgement} for every file in bonus/, each one Claude's
+def maxima(data):
+    """The workshop's "Nota máxima do trabalho" and "Nota máxima da avaliação"
+    (Maximum grade for submission and for assessment). Moodle's gradebook
+    adds the two, so they set the split."""
+    settings = data["settings"]
+    return float(settings["grade"]), float(settings["gradinggrade"])
+
+
+def split(data):
+    """The share of the final grade, in percent, of the submission and of
+    the reviews, as the workshop's maxima make it."""
+    maxsub, maxrev = maxima(data)
+    total = maxsub + maxrev
+    if total <= 0:
+        raise MoodleError("the workshop's maximum grades are both 0: set "
+                          "'Nota máxima do trabalho' and 'Nota máxima da "
+                          "avaliação' in Configurações > Configurações de "
+                          "avaliação, then export again")
+    return 100 * maxsub / total, 100 * maxrev / total
+
+
+def formula(data, strictness, reference_weight, comparison, bonus_max, missed_rule):
+    """How the final grade will be computed, in plain words, from the
+    workshop's settings and the teacher's decisions: what the teacher is
+    asked to confirm before any grading."""
+    maxsub, maxrev = maxima(data)
+    wsub, wrev = split(data)
+    if comparison is None:
+        level = infer_comparison(data)[0]
+        comparison_text = (f"level {level}, inferred from the grades Moodle "
+                           f"stored" if level is not None else
+                           f"level {DEFAULT_COMPARISON}, Moodle's default, "
+                           f"until Moodle has calculated grades")
+    else:
+        comparison_text = f"level {comparison:g}"
+    bonus = ("not decided yet (the skill proposes up to 10)" if bonus_max is None
+             else f"up to {bonus_max} points" if bonus_max else "none")
+    missed = ("the whole activity: 0 in the final grade"
+              if missed_rule == "final" else
+              "only that assessment: 0 in it, counted in the review grade")
+    return "\n".join([
+        f"Workshop settings (Moodle, Configurações > Configurações de "
+        f"avaliação): 'Nota máxima do trabalho' {maxsub:g}, 'Nota máxima da "
+        f"avaliação' {maxrev:g}, grading "
+        f"strategy {data['settings'].get('strategy', '?')}.",
+        f"Final grade in Moodle's gradebook: submission + assessment, out of "
+        f"{maxsub + maxrev:g}, so {wsub:g}% submission and {wrev:g}% reviews.",
+        f"- Submission grade (out of {maxsub:g}): the weighted mean of the "
+        f"peer assessments filled in, as Moodle computes it, with the reference "
+        f"review added weighing {reference_weight:g}x a student's.",
+        f"- Assessment grade (out of {maxrev:g}): the mean over the student's "
+        f"peer assessments of a score in percent, 100 minus {strictness:g} x "
+        f"the weighted mean per-criterion error against the reference review, "
+        f"floored at 0, plus the comment bonus, capped at 100. Moodle's own "
+        f"compares each assessment with the best one ({comparison_text}).",
+        f"- Comment bonus: {bonus}.",
+        f"- An allocated assessment left undone costs {missed} (Moodle "
+        f"ignores it).",
+        "- A student who submitted nothing is absent: no submission grade, "
+        "not 0.",
+        "- Grades are written to Moodle as overrides, in whole points.",
+    ])
+
+
+def read_bonus(path, maximum):
+    """One judgement from bonus/, checked like read_reference_review()."""
+    judgement = _read_json(path)
+    where = f"{Path(path).name}:"
+    _id_matches(judgement, path, "assessmentid")
+    value = judgement.get("bonus")
+    if (not isinstance(value, int) or isinstance(value, bool)
+            or not 0 <= value <= maximum):
+        raise MoodleError(f"{where} bonus must be a whole number from 0 "
+                          f"to {maximum}")
+    if not str(judgement.get("reason") or "").strip():
+        raise MoodleError(f"{where} reason is missing")
+    return judgement
+
+
+def load_bonus(folder, maximum):
+    """{assessmentid: judgement} for every file in bonus/, each one an agent's
     judgement of one peer assessment's comments. Malformed files are errors,
-    as in load_claude_reviews().
+    as in load_reference_reviews().
     """
-    bonus = {}
-    for path in sorted(Path(folder).glob("*.json")):
-        judgement = json.loads(path.read_text())
-        where = f"{path.name}:"
-        value = judgement.get("bonus")
-        if (not isinstance(value, int) or isinstance(value, bool)
-                or not 0 <= value <= BONUS_MAX):
-            raise MoodleError(f"{where} bonus must be a whole number from 0 "
-                              f"to {BONUS_MAX}")
-        if not str(judgement.get("reason") or "").strip():
-            raise MoodleError(f"{where} reason is missing")
-        bonus[int(judgement["assessmentid"])] = judgement
-    return bonus
+    return {int(path.stem): read_bonus(path, maximum)
+            for path in sorted(Path(folder).glob("*.json"))}
 
 
 # -------------------------------------------------------------- computation
 
 def review_quality(given, reference, dims, strictness):
-    """0-100 score of one assessment against Claude's.
+    """0-100 score of one assessment against the reference review.
 
     The error is the weighted mean, over the criteria, of the absolute
     difference as a fraction of that criterion's maximum, weighted like the
@@ -191,7 +309,7 @@ def infer_comparison(data):
     return best
 
 
-def analyse(data, claude, strictness, claude_weight, comparison, bonus=None):
+def analyse(data, references, strictness, reference_weight, comparison, bonus=None):
     bonus = bonus or {}
     dims = data["dimensions"]
     me = data["me"]
@@ -203,27 +321,33 @@ def analyse(data, claude, strictness, claude_weight, comparison, bonus=None):
             "userid": userid,
             "name": user.get("fullname") or f"user {userid}",
             "number": user.get("idnumber") or "",
-            "submission": None, "combined_submission": None, "reviews": []})
+            "submission": None, "combined_submission": None, "reviews": [],
+            # Until a submission with content turns up: someone who only
+            # appears as a reviewer submitted nothing.
+            "absent": True})
 
     submissions = []
     for sub in data["submissions"]:
         author = student(sub.get("author"), sub["authorid"])
         author["submission"] = sub
-        ref = claude.get(sub["id"])
+        absent = submission_is_empty(sub)
+        author["absent"] = absent
+        # An empty submission is never graded, whatever the peers gave it.
+        ref = None if absent else references.get(sub["id"])
         usable = ref is not None and ref["confidence"] != "low"
         batch = _peer_batch(sub)
         if usable:
-            batch["claude"] = (float(claude_weight), ref["grades"])
+            batch["reference"] = (float(reference_weight), ref["grades"])
         combined = best_grading_grades(batch, dims, comparison)
         # Moodle's submission grade is the weighted mean of the assessment
-        # grades; Claude's joins it with its own weight.
+        # grades; the reference review joins it with its own weight.
         weighted = [(float(a["weight"]), a["grade"]) for a in sub["assessments"]
                     if a["id"] in batch]
         if usable:
-            weighted.append((float(claude_weight), ref["grade"]))
+            weighted.append((float(reference_weight), ref["grade"]))
         total = sum(w for w, _ in weighted)
         author["combined_submission"] = (
-            sum(w * g for w, g in weighted) / total if total else None)
+            sum(w * g for w, g in weighted) / total if total and not absent else None)
         rows = []
         for a in sub["assessments"]:
             filled = (a["grade"] is not None
@@ -237,7 +361,7 @@ def analyse(data, claude, strictness, claude_weight, comparison, bonus=None):
                 row["quality"], row["error"] = review_quality(
                     a["dimensiongrades"], ref["grades"], dims, strictness)
             if filled and usable:
-                # The score is the agreement with Claude plus the bonus for
+                # The score is the agreement with the reference plus the bonus for
                 # comments, capped at 100.
                 row["bonus"] = bonus.get(a["id"])
                 extra = row["bonus"]["bonus"] if row["bonus"] else 0
@@ -248,6 +372,9 @@ def analyse(data, claude, strictness, claude_weight, comparison, bonus=None):
             # An allocated assessment never filled in counts as 0: it was
             # part of the student's work in this activity.
             reviewer = student(a.get("reviewer"), a["reviewerid"])
+            if absent and not filled:
+                # There was nothing to assess: not doing it costs nothing.
+                continue
             if not filled:
                 score, combined_score = 0.0, 0.0
             else:
@@ -255,8 +382,8 @@ def analyse(data, claude, strictness, claude_weight, comparison, bonus=None):
                 combined_score = row["combined"]
             reviewer["reviews"].append({"row": row, "sub": sub, "score": score,
                                         "combined": combined_score})
-        submissions.append({"sub": sub, "author": author, "claude": ref,
-                            "rows": rows})
+        submissions.append({"sub": sub, "author": author, "reference": ref,
+                            "rows": rows, "absent": absent})
 
     for s in students.values():
         scored = [r["score"] for r in s["reviews"] if r["score"] is not None]
@@ -296,9 +423,13 @@ def _num(value, digits=0):
     return "-" if value is None else f"{value:.{digits}f}"
 
 
-def render(data, claude, strictness, weights, gap, claude_weight, comparison=None,
-           bonus=None):
+def render(data, references, strictness, gap, reference_weight, comparison=None,
+           bonus=None, bonus_max=0, missed_rule=DEFAULT_MISSED):
     level, matched, stored = infer_comparison(data)
+    bonus_text = (f"plus a bonus of up to {bonus_max} per assessment for "
+                  f"comments judged specific, useful and correct against the "
+                  f"submission, capped at 100" if bonus_max else
+                  "with no bonus for comments (the teacher chose none)")
     if comparison is not None:
         comparison_note = f"comparison level {comparison:g}, as given"
     elif level is not None:
@@ -309,54 +440,60 @@ def render(data, claude, strictness, weights, gap, claude_weight, comparison=Non
         comparison = DEFAULT_COMPARISON
         comparison_note = (f"comparison level {comparison}, Moodle's default: "
                            f"Moodle has no grading grades yet to infer it from")
-    submissions, students = analyse(data, claude, strictness, claude_weight,
+    submissions, students = analyse(data, references, strictness, reference_weight,
                                     comparison, bonus)
     dims = data["dimensions"]
     settings = data["settings"]
     current = moodle_final(data)
-    wsub, wrev = weights
-    maxsub, maxrev = settings["grade"], settings["gradinggrade"]
+    wsub, wrev = split(data)
+    maxsub, maxrev = maxima(data)
     today = datetime.date.today().isoformat()
-    graded = sum(1 for s in submissions if s["claude"])
-    low = [s for s in submissions if s["claude"] and s["claude"]["confidence"] == "low"]
+    graded = sum(1 for s in submissions if s["reference"])
+    low = [s for s in submissions if s["reference"] and s["reference"]["confidence"] == "low"]
+    absent = [s for s in students.values() if s["absent"] and s["userid"] != data["me"]]
 
     out = [f"# {data['name']}", "",
            f"{data['course']} · workshop {data['workshopid']} · {today}", "",
-           "Peer assessments checked against an independent review by Claude, "
-           "who graded every submission against the rubric without seeing the peer "
-           "assessments.", "",
-           f"- {len(submissions)} submissions, {graded} reviewed by Claude"
-           + (f", {len(low)} with low confidence (excluded from review grades)" if low else ""),
-           f"- **Bold** peer grade: {gap:g}+ points away from Claude's.",
-           f"- Submission grade (Moodle + Claude): the weighted mean of the "
-           f"peer assessments filled in, as Moodle computes it, with Claude's "
-           f"review added weighing {claude_weight:g}x a student's.",
-           f"- Review grade (Claude): 100 minus {strictness:g} x the weighted "
-           f"mean per-criterion error against Claude, floored at 0, plus a "
-           f"bonus of up to {BONUS_MAX} per assessment for comments Claude "
-           f"found specific, useful and correct against the submission, capped "
-           f"at 100. When "
-           f"Claude's review of every submission they assessed is low "
-           f"confidence, the Moodle + Claude grade is used instead (`*`).",
-           f"- Review grade (Moodle + Claude), for reference: Moodle's own "
-           f"method, comparison "
-           f"with the best assessment, recomputed with Claude's review added to "
-           f"every submission as one more assessment weighing {claude_weight:g}x "
-           f"a student's ({comparison_note}). Claude's low-confidence reviews "
-           f"are left out.",
-           "- In both, an allocated assessment never filled in counts as 0. "
-           "Moodle instead ignores it.",
-           f"- Current final: Moodle as it stands, {maxsub:g}% submission + "
-           f"{maxrev:g}% review (Moodle's own grading grade). `-`: the "
-           f"student is not in Moodle's grades report (e.g. suspended enrolment).",
-           f"- Proposed final: {wsub:g}% submission grade (Moodle + Claude) + "
-           f"{wrev:g}% review grade (Claude). A student who left any "
-           f"of their allocated assessments undone gets 0.", ""]
+           "Peer assessments checked against an independent reference review, "
+           "written by an AI agent that graded every submission against the "
+           "rubric without seeing the peer assessments.", "",
+           f"- {len(submissions)} submissions, {graded} with a reference review"
+           + (f", {len(low)} with low confidence (excluded from review grades)" if low else "")
+           + (f"; {len(absent)} student(s) absent (submitted nothing)" if absent else ""),
+           f"- **Bold** peer grade: {gap:g}+ points away from the reference.",
+           f"- Submission grade (Moodle + reference): the weighted mean of the "
+           f"peer assessments filled in, as Moodle computes it, with the "
+           f"reference review added weighing {reference_weight:g}x a student's.",
+           f"- Review grade (reference): 100 minus {strictness:g} x the weighted "
+           f"mean per-criterion error against the reference, floored at 0, "
+           f"{bonus_text}. When the reference review of every submission they assessed "
+           f"is low confidence, the Moodle + reference grade is used instead (`*`).",
+           f"- Review grade (Moodle + reference), for comparison: Moodle's own "
+           f"method, comparison with the best assessment, recomputed with the "
+           f"reference review added to every submission as one more assessment "
+           f"weighing {reference_weight:g}x a student's ({comparison_note}). "
+           f"Low-confidence reference reviews are left out.",
+           "- In both, an allocated assessment never filled in counts as 0, "
+           "unless the submission was empty. Moodle instead ignores it.",
+           "- Absent: the student submitted nothing (no file, no text). An "
+           "absence is not a 0: their submission and final grades are left "
+           "for the teacher to decide.",
+           f"- Current final: Moodle as it stands, out of {maxsub + maxrev:g}: "
+           f"up to {maxsub:g} for the submission and {maxrev:g} for the "
+           f"review (Moodle's own grading grade), the workshop's 'Nota máxima "
+           f"do trabalho' and 'Nota máxima da avaliação'. `-`: the student is not "
+           f"in Moodle's grades report (e.g. suspended enrolment).",
+           f"- Proposed final, out of 100: {wsub:g}% submission grade (Moodle "
+           f"+ reference) + {wrev:g}% review grade (reference). "
+           + ("A student who left any of their allocated assessments undone "
+              "gets 0" if missed_rule == "final" else
+              "An assessment left undone costs only its own 0 in the review grade")
+           + "; an absent student gets none.", ""]
 
     # Submissions
     out += ["## Submissions", "",
-            "| Student | Number | Peer assessments | Peer mean | Claude | Diff "
-            "| Moodle + Claude |",
+            "| Student | Number | Peer assessments | Peer mean | Reference | Diff "
+            "| Moodle + reference |",
             "|---|---|---|---:|---:|---:|---:|"]
     for s in sorted(submissions, key=lambda s: s["author"]["name"]):
         parts = []
@@ -373,24 +510,29 @@ def render(data, claude, strictness, weights, gap, claude_weight, comparison=Non
                 grade = f"**{grade}**"
             parts.append(f"{name}: {grade}")
         peer = s["sub"].get("grade")
-        ref = s["claude"]
-        claude_cell = "-" if ref is None else f"{ref['grade']:.0f}"
+        ref = s["reference"]
+        if s["absent"]:
+            out.append(f"| {_cell(s['author']['name'])} | {_cell(s['author']['number'])} "
+                       f"| {_cell(' · '.join(parts) or 'none')} | {_num(peer)} "
+                       f"| absent | - | absent |")
+            continue
+        reference_cell = "-" if ref is None else f"{ref['grade']:.0f}"
         if ref is not None and ref["confidence"] != "high":
-            claude_cell += f" ({ref['confidence']})"
+            reference_cell += f" ({ref['confidence']})"
         diff = None if ref is None or peer is None else peer - ref["grade"]
         out.append(f"| {_cell(s['author']['name'])} | {_cell(s['author']['number'])} "
                    f"| {_cell(' · '.join(parts) or 'none')} | {_num(peer)} "
-                   f"| {claude_cell} | {_num(diff) if diff is None else f'{diff:+.0f}'} "
+                   f"| {reference_cell} | {_num(diff) if diff is None else f'{diff:+.0f}'} "
                    f"| {_num(s['author']['combined_submission'])} |")
 
     # Reviewers
     out += ["", "## Reviewers", "",
             "Mean gap: average distance, in points out of 100, between the "
-            "student's assessments and Claude's. Bonus: the bonus for comments "
+            "student's assessments and the reference. Bonus: the bonus for comments "
             "on each of their assessments, already included in the review "
-            "grade (Claude).", "",
+            "grade (reference).", "",
             "| Student | Number | Done | Mean gap | Review grade (Moodle) "
-            "| Review grade (Moodle + Claude) | Bonus | Review grade (Claude) |",
+            "| Review grade (Moodle + reference) | Bonus | Review grade (reference) |",
             "|---|---|---:|---:|---:|---:|---|---:|"]
     reviewers = [s for s in students.values() if s["reviews"]]
     for s in sorted(reviewers, key=lambda s: (s["review_grade"] is None,
@@ -408,8 +550,8 @@ def render(data, claude, strictness, weights, gap, claude_weight, comparison=Non
 
     # Final grades
     out += ["", "## Final grades", "",
-            f"| Student | Number | Submission (Moodle) | Submission (Moodle + Claude) "
-            f"| Review (Moodle) | Review (Claude) "
+            f"| Student | Number | Submission (Moodle) | Submission (Moodle + reference) "
+            f"| Review (Moodle) | Review (reference) "
             f"| Current final ({maxsub:g}/{maxrev:g}) | Proposed final ({wsub:g}/{wrev:g}) "
             f"| Change |",
             "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
@@ -426,14 +568,20 @@ def render(data, claude, strictness, weights, gap, claude_weight, comparison=Non
         review = s["review_grade"]
         review_cell = _num(review)
         if review is None and s["reviews"]:
-            # Claude could not read any submission they assessed reliably.
+            # No submission they assessed could be read reliably.
             review = s["combined_grade"]
             review_cell = f"{_num(review)}*"
         sub_combined = s["combined_submission"]
         proposed = (wsub * (sub_combined or 0) + wrev * (review or 0)) / 100
         proposed_cell = f"{proposed:.0f}"
         missed = sum(1 for r in s["reviews"] if not r["row"]["filled"])
-        if missed:
+        if s["absent"]:
+            # Nothing submitted: an absence, which the teacher decides on.
+            out.append(f"| {_cell(s['name'])} | {_cell(s['number'])} | {_num(sub_pct)} "
+                       f"| absent | {_num(mrev_pct)} | {review_cell} | {_num(now)} "
+                       f"| absent | - |")
+            continue
+        if missed and missed_rule == "final":
             # Reviewing every allocated submission is part of the activity:
             # leaving any of them undone forfeits the whole grade.
             proposed = 0.0
@@ -445,22 +593,26 @@ def render(data, claude, strictness, weights, gap, claude_weight, comparison=Non
 
     # Details
     out += ["", "## Details per submission", "",
-            "Grades per criterion. Claude's comment explains each deduction.", ""]
+            "Grades per criterion. The reference review's comment explains each "
+            "deduction.", ""]
     for s in sorted(submissions, key=lambda s: s["author"]["name"]):
-        sub, ref = s["sub"], s["claude"]
+        sub, ref = s["sub"], s["reference"]
         out += [f"### {s['author']['name']} ({s['author']['number']}) - submission {sub['id']}", ""]
         files = ", ".join(f["filename"] for f in sub.get("attachmentfiles") or []) or "no attachment"
         out.append(f"File: {files}")
-        if ref is None:
-            out += ["", "Not reviewed by Claude.", ""]
+        if s["absent"]:
+            out += ["", "Absent: nothing was submitted.", ""]
             continue
-        out += [f"Claude: {ref['grade']:.0f} ({ref['confidence']} confidence). "
+        if ref is None:
+            out += ["", "No reference review.", ""]
+            continue
+        out += [f"Reference review: {ref['grade']:.0f} ({ref['confidence']} confidence). "
                 f"{ref.get('summary', '')}".rstrip(), ""]
         filled = [r for r in s["rows"] if r["filled"]]
         heads = [(r["assessment"].get("reviewer") or {}).get("fullname")
                  or f"user {r['assessment']['reviewerid']}" for r in filled]
-        out.append("| Criterion | Max | Claude | " + " | ".join(map(_cell, heads))
-                   + " | Claude's reasoning |")
+        out.append("| Criterion | Max | Reference | " + " | ".join(map(_cell, heads))
+                   + " | Reference reasoning |")
         out.append("|---|---:|---:|" + "---:|" * len(heads) + "---|")
         for d in dims:
             i = d["idx"]
@@ -488,7 +640,7 @@ def render(data, claude, strictness, weights, gap, claude_weight, comparison=Non
 
 # ------------------------------------------------------------- publishing
 
-# How the feedback names Claude's review. Students read this.
+# How the feedback names the reference review. Students read this.
 REFERENCE = "avaliação de referência"
 
 
@@ -502,12 +654,13 @@ def _criteria_list(items):
     return "<ul>" + "".join(f"<li>{i}</li>" for i in items) + "</ul>"
 
 
-def _reviewer_feedback(row, ref, dims, missed):
+def _reviewer_feedback(row, ref, dims, missed, forfeits=True):
     a = row["assessment"]
     if not row["filled"]:
         return ("<p>Não fizeste esta avaliação. Todas as avaliações atribuídas "
-                "são obrigatórias: ficas com 0 nesta avaliação e 0 na nota "
-                "final da atividade.</p>")
+                "são obrigatórias: ficas com 0 nesta avaliação"
+                + (" e 0 na nota final da atividade" if forfeits else "")
+                + ".</p>")
     out = [f"<p>Comparámos a tua avaliação desta submissão com a {REFERENCE}.</p>",
            f"<p>Nota que deste: {a['grade']:.0f}/100. Nota da {REFERENCE}: "
            f"{ref['grade']:.0f}/100. Classificação da tua avaliação: "
@@ -539,7 +692,7 @@ def _reviewer_feedback(row, ref, dims, missed):
     return "".join(out)
 
 
-def _author_feedback(ref, dims, grade, claude_weight, missed, allocated):
+def _author_feedback(ref, dims, grade, reference_weight, missed, allocated):
     out = []
     if missed:
         out.append(f"<p><b>Nota final 0:</b> não fizeste {missed} das "
@@ -549,7 +702,7 @@ def _author_feedback(ref, dims, grade, claude_weight, missed, allocated):
     else:
         out.append(f"<p>Nota da submissão: {grade:.0f}/100, a média ponderada "
                    f"das avaliações dos colegas e da {REFERENCE}, que conta "
-                   f"{claude_weight:g} vezes.</p>")
+                   f"{reference_weight:g} vezes.</p>")
     out.append(f"<p>Comentários da {REFERENCE} ({ref['grade']:.0f}/100):</p>")
     out.append(_criteria_list(
         f"<b>Critério {d['idx'] + 1}</b> ({ref['grades'][d['idx']]:g}/{d['max']:g}): "
@@ -557,34 +710,47 @@ def _author_feedback(ref, dims, grade, claude_weight, missed, allocated):
     return "".join(out)
 
 
-def publish_plan(data, claude, strictness, weights, claude_weight, comparison=None,
-                 bonus=None):
+def publish_plan(data, references, strictness, reference_weight, comparison=None,
+                 bonus=None, missed_rule=DEFAULT_MISSED):
     """Every override and feedback text to write to Moodle, as one reviewable
-    document. Grades are in points out of the maxima the workshop must have
-    when it is published, (submission, assessment) = weights.
+    document. Grades are in whole points out of the workshop's maxima,
+    which it must still have when the plan is published.
     """
     if comparison is None:
         comparison = infer_comparison(data)[0] or DEFAULT_COMPARISON
-    submissions, students = analyse(data, claude, strictness, claude_weight,
+    submissions, students = analyse(data, references, strictness, reference_weight,
                                     comparison, bonus)
     dims = data["dimensions"]
-    maxsub, maxrev = weights
+    maxsub, maxrev = maxima(data)
+    forfeits = missed_rule == "final"
 
     def missed(userid):
+        """Undone assessments that zero the whole activity, and how many
+        were allocated. Under the "review" rule none zero the activity."""
         s = students.get(userid)
-        return (sum(1 for r in s["reviews"] if not r["row"]["filled"]),
-                len(s["reviews"])) if s else (0, 0)
+        if not s:
+            return 0, 0
+        undone = sum(1 for r in s["reviews"] if not r["row"]["filled"])
+        return (undone if forfeits else 0), len(s["reviews"])
 
     plan = {"workshopid": data["workshopid"], "cmid": data["cmid"],
             "name": data["name"], "maxima": {"submission": maxsub,
                                             "assessment": maxrev},
-            "submissions": [], "assessments": [], "skipped": []}
+            "submissions": [], "assessments": [], "skipped": [], "absent": []}
     for s in submissions:
-        sub, ref, author = s["sub"], s["claude"], s["author"]
+        sub, ref, author = s["sub"], s["reference"], s["author"]
+        if s["absent"]:
+            # Nothing submitted: no override, so Moodle keeps no grade from
+            # this plan, and the teacher records the absence.
+            plan["absent"].append({"submissionid": sub["id"],
+                                   "author": author["name"],
+                                   "authorid": author["userid"],
+                                   "number": author["number"]})
+            continue
         if ref is None or ref["confidence"] == "low":
             plan["skipped"].append({"submissionid": sub["id"],
                                     "author": author["name"],
-                                    "reason": "no usable Claude review"})
+                                    "reason": "no usable reference review"})
             continue
         n_missed, allocated = missed(author["userid"])
         grade = author["combined_submission"]
@@ -593,7 +759,7 @@ def publish_plan(data, claude, strictness, weights, claude_weight, comparison=No
             "authorid": author["userid"], "number": author["number"],
             "grade": grade,
             "gradeover": 0 if n_missed else _pts(grade, maxsub),
-            "feedback": _author_feedback(ref, dims, grade, claude_weight,
+            "feedback": _author_feedback(ref, dims, grade, reference_weight,
                                          n_missed, allocated)})
         for row in s["rows"]:
             if row["teacher"]:
@@ -609,5 +775,11 @@ def publish_plan(data, claude, strictness, weights, claude_weight, comparison=No
                 "grade": a["grade"], "score": score,
                 "bonus": row["bonus"]["bonus"] if row["bonus"] else 0,
                 "gradinggradeover": 0 if n_missed else _pts(score, maxrev),
-                "feedback": _reviewer_feedback(row, ref, dims, n_missed)})
+                "feedback": _reviewer_feedback(row, ref, dims, n_missed, forfeits)})
+    # Students with no submission record at all, who only appear as
+    # reviewers, are absent too.
+    for s in students.values():
+        if s["absent"] and s["submission"] is None and s["userid"] != data["me"]:
+            plan["absent"].append({"submissionid": None, "author": s["name"],
+                                   "authorid": s["userid"], "number": s["number"]})
     return plan

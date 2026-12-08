@@ -34,7 +34,7 @@ workshops. Source: https://raw.githubusercontent.com/moodle/moodle/MOODLE_405_ST
 - `gradeover` and `gradinggradeover` are passed in **whole points** of the
   workshop's current maxima (Moodle rejects decimals), and Moodle stores them
   as **percentages**: 50 out of 60 reads back as 83.33. That is why `publish`
-  refuses when the maxima differ from the plan's split.
+  refuses when the maxima differ from the ones the plan was made with.
 - `evaluate_assessment` always writes the weight: the current one is passed
   back unchanged.
 - Moodle shows the "feedback for the author" only on a submission whose grade
