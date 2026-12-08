@@ -37,7 +37,7 @@ Guide the teacher through this; do not do it for them.
 3. They type the username they use to sign in to Moodle and their password.
    The script sends them once to `https://moodle.ensinolusofona.pt/login/token.php`
    (service `moodle_mobile_app`), receives the token, checks it, and saves it
-   to `~/.config/deisi-moodle-reviewer/config.json`, readable only by them.
+   to `~/.config/lusofona-moodle-reviewer/config.json`, readable only by them.
    The password is never stored.
 
 4. It prints "Signed in as <name>". Then run `W list` yourself to confirm.

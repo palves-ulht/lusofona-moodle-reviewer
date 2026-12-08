@@ -1,9 +1,9 @@
-# DEISI Moodle reviewer
+# Lusófona Moodle reviewer
 
-An agent skill for DEISI teachers who use **Moodle workshops** (the
-"Workshop" activity, with peer assessment) on the Lusófona Moodle. It works
-with Claude Code, Codex, GitHub Copilot, Gemini CLI and any other agent that
-reads [Agent Skills](https://agentskills.io).
+An agent skill for Lusófona teachers, of any department, who use **Moodle
+workshops** (the "Workshop" activity, with peer assessment) on the Lusófona
+Moodle. It works with Claude Code, Codex, GitHub Copilot, Gemini CLI and any
+other agent that reads [Agent Skills](https://agentskills.io).
 
 | Skill | What it does |
 |---|---|
@@ -23,13 +23,13 @@ copy the files, and you update them by running the command again.
 <summary><strong>Claude Code</strong></summary>
 
 ```bash
-claude plugin marketplace add palves-ulht/deisi-moodle-reviewer
-claude plugin install deisi-moodle-reviewer@deisi-moodle-reviewer
+claude plugin marketplace add palves-ulht/lusofona-moodle-reviewer
+claude plugin install lusofona-moodle-reviewer@lusofona-moodle-reviewer
 ```
 
-Or, inside a session, `/plugin marketplace add palves-ulht/deisi-moodle-reviewer`
-and `/plugin install deisi-moodle-reviewer@deisi-moodle-reviewer`.
-`/plugin update deisi-moodle-reviewer` picks up later versions.
+Or, inside a session, `/plugin marketplace add palves-ulht/lusofona-moodle-reviewer`
+and `/plugin install lusofona-moodle-reviewer@lusofona-moodle-reviewer`.
+`/plugin update lusofona-moodle-reviewer` picks up later versions.
 
 </details>
 
@@ -37,8 +37,8 @@ and `/plugin install deisi-moodle-reviewer@deisi-moodle-reviewer`.
 <summary><strong>Codex</strong></summary>
 
 ```bash
-codex plugin marketplace add palves-ulht/deisi-moodle-reviewer
-codex plugin add deisi-moodle-reviewer@deisi-moodle-reviewer
+codex plugin marketplace add palves-ulht/lusofona-moodle-reviewer
+codex plugin add lusofona-moodle-reviewer@lusofona-moodle-reviewer
 ```
 
 Updates itself at startup.
@@ -49,12 +49,12 @@ Updates itself at startup.
 <summary><strong>GitHub Copilot</strong> (CLI and VS Code)</summary>
 
 ```bash
-copilot plugin marketplace add palves-ulht/deisi-moodle-reviewer
-copilot plugin install deisi-moodle-reviewer@deisi-moodle-reviewer
+copilot plugin marketplace add palves-ulht/lusofona-moodle-reviewer
+copilot plugin install lusofona-moodle-reviewer@lusofona-moodle-reviewer
 ```
 
 In VS Code, run **Chat: Install Plugin From Source** and enter
-`https://github.com/palves-ulht/deisi-moodle-reviewer`.
+`https://github.com/palves-ulht/lusofona-moodle-reviewer`.
 
 </details>
 
@@ -62,7 +62,7 @@ In VS Code, run **Chat: Install Plugin From Source** and enter
 <summary><strong>Gemini CLI</strong> (manual updates)</summary>
 
 ```bash
-gemini skills install https://github.com/palves-ulht/deisi-moodle-reviewer.git --path skills/review-moodle-workshop
+gemini skills install https://github.com/palves-ulht/lusofona-moodle-reviewer.git --path skills/review-moodle-workshop
 ```
 
 Run it again to update.
@@ -73,7 +73,7 @@ Run it again to update.
 <summary><strong>Any other agent</strong> (Cursor, OpenCode, Windsurf, ...; manual updates)</summary>
 
 ```bash
-npx skills@latest add palves-ulht/deisi-moodle-reviewer -a <agent>
+npx skills@latest add palves-ulht/lusofona-moodle-reviewer -a <agent>
 ```
 
 `npx skills@latest update` updates it.
@@ -109,7 +109,7 @@ review Moodle workshop
 The first time, the agent gives you a `workshop.py login` command to run **in
 your own terminal**. It asks for your Moodle username and password, gets a
 personal token from Moodle (the same kind the Moodle mobile app uses), and
-saves only the token, in `~/.config/deisi-moodle-reviewer/config.json`,
+saves only the token, in `~/.config/lusofona-moodle-reviewer/config.json`,
 readable only by you. Your password is never stored and never goes through
 the agent. Never paste the password or the token into the chat.
 
@@ -122,7 +122,7 @@ Ask in your own words, e.g. "corrige o workshop 61" or "review workshop
 61". The agent lists your workshops by name if you do not give the id. In
 its messages it calls workshops by their name and students by name and
 number, never by Moodle's internal ids. In Claude Code you can also type
-`/deisi-moodle-reviewer:review-moodle-workshop 61`.
+`/lusofona-moodle-reviewer:review-moodle-workshop 61`.
 
 A typical run:
 

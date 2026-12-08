@@ -653,5 +653,23 @@ class FinalGradeFormula(unittest.TestCase):
             self.assertEqual("nota final" in undone["feedback"], zeroed)
 
 
+class ConfigRename(unittest.TestCase):
+    """The token saved under the old name, deisi-moodle-reviewer, is kept."""
+
+    def test_old_config_is_moved_with_owner_only_permissions(self):
+        import moodle
+        home = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home)
+        old = home / "deisi-moodle-reviewer" / "config.json"
+        new = home / "lusofona-moodle-reviewer" / "config.json"
+        old.parent.mkdir()
+        old.write_text(json.dumps({"token": "abc"}))
+        with mock.patch.object(moodle, "CONFIG", new), \
+                mock.patch.object(moodle, "OLD_CONFIG", old):
+            self.assertEqual(moodle.load_config(), {"token": "abc"})
+        self.assertFalse(old.parent.exists())
+        self.assertEqual(new.stat().st_mode & 0o777, 0o600)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -63,7 +63,7 @@ Run `W list`. If it says there is no token or the token is invalid, follow
 `references/setup.md` with the teacher: they run `W login` **in their own
 terminal** (give them the full command with the absolute path), type their
 Moodle username and password there, and the token is saved to
-`~/.config/deisi-moodle-reviewer/config.json`. Then run `W list` again.
+`~/.config/lusofona-moodle-reviewer/config.json`. Then run `W list` again.
 
 ## 1. Pick the workshop and check it is ready
 

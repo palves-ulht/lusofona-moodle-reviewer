@@ -1,13 +1,13 @@
 {
-  "name": "deisi-moodle-reviewer",
+  "name": "lusofona-moodle-reviewer",
   "owner": {
     "name": "Pedro Alves",
     "url": "https://github.com/palves-ulht"
   },
-  "description": "Agent skills for DEISI teachers who use Moodle workshops at Lusófona.",
+  "description": "Agent skills for Lusófona teachers who use Moodle workshops.",
   "plugins": [
     {
-      "name": "deisi-moodle-reviewer",
+      "name": "lusofona-moodle-reviewer",
       "source": "./",
       "description": "Review a peer-assessed Moodle workshop with an AI agent: grade every submission against the rubric, check the peers' assessments and comments, and publish grades and feedback to Moodle.",
       "category": "education",

@@ -1,5 +1,5 @@
 {
-  "name": "deisi-moodle-reviewer",
+  "name": "lusofona-moodle-reviewer",
   "version": "1.1.0",
   "description": "Review a peer-assessed Moodle workshop with an AI agent: grade every submission against the rubric, check the peers' assessments and comments, and publish grades and feedback to Moodle.",
   "icon": "./.claude-plugin/icon.png",
@@ -7,7 +7,7 @@
     "name": "Pedro Alves",
     "url": "https://github.com/palves-ulht"
   },
-  "repository": "https://github.com/palves-ulht/deisi-moodle-reviewer",
+  "repository": "https://github.com/palves-ulht/lusofona-moodle-reviewer",
   "license": "Apache-2.0",
   "keywords": [
     "moodle",

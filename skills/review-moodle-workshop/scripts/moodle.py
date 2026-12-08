@@ -14,8 +14,10 @@ import urllib.request
 from pathlib import Path
 
 DEFAULT_URL = "https://moodle.ensinolusofona.pt"
-CONFIG = (Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-          / "deisi-moodle-reviewer" / "config.json")
+_CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+CONFIG = _CONFIG_HOME / "lusofona-moodle-reviewer" / "config.json"
+# Where versions before 1.1, named deisi-moodle-reviewer, kept it.
+OLD_CONFIG = _CONFIG_HOME / "deisi-moodle-reviewer" / "config.json"
 
 PHASES = {10: "setup", 20: "submission", 30: "assessment", 40: "evaluation", 50: "closed"}
 PHASE_EVALUATION = 40
@@ -26,6 +28,16 @@ class MoodleError(RuntimeError):
 
 
 def load_config():
+    if not CONFIG.exists() and OLD_CONFIG.exists():
+        # Keep the teacher's token across the rename: move it, with its
+        # owner-only permissions, and drop the old folder if now empty.
+        CONFIG.parent.mkdir(parents=True, exist_ok=True)
+        OLD_CONFIG.rename(CONFIG)
+        os.chmod(CONFIG, 0o600)
+        try:
+            OLD_CONFIG.parent.rmdir()
+        except OSError:
+            pass
     try:
         return json.loads(CONFIG.read_text())
     except FileNotFoundError:
