@@ -5,6 +5,7 @@ fixture.py. Standard library only:
 """
 import argparse
 import contextlib
+import csv
 import io
 import json
 import shutil
@@ -461,6 +462,31 @@ class Absent(unittest.TestCase):
         run(workshop.cmd_csv, plan=str(path), scale=20)
         rows = (self.base / "submission-grades.csv").read_text().splitlines()
         self.assertIn("a22502468,absent", rows)
+
+    def test_final_grades_csv_has_five_columns_on_0_to_20(self):
+        plan = report.publish_plan(self.data, self.references, 2, 4)
+        path = self.base / "publish.json"
+        path.write_text(json.dumps(plan))
+        run(workshop.cmd_csv, plan=str(path), scale=20)
+        with open(self.base / "notas-finais.csv", encoding="utf-8-sig") as f:
+            rows = list(csv.reader(f))
+        self.assertEqual(rows[0], ["número", "nome", "nota submissão",
+                                   "nota avaliação", "nota final"])
+        by_number = {r[0]: r for r in rows[1:]}
+        self.assertEqual(by_number["a22502468"][1:3], ["Diogo Lopes", "ausente"])
+        self.assertEqual(by_number["a22502468"][4], "ausente")
+        ana = by_number["a22501234"]
+        sub = next(s for s in plan["submissions"] if s["number"] == "a22501234")
+        mine = [a["gradinggradeover"] for a in plan["assessments"]
+                if a["number"] == "a22501234"]
+        self.assertEqual(float(ana[2]), round(20 * sub["gradeover"] / 60, 2))
+        self.assertEqual(float(ana[3]), round(20 * sum(mine) / len(mine) / 40, 2))
+        self.assertEqual(float(ana[4]),
+                         round(20 * (sub["gradeover"] + sum(mine) / len(mine)) / 100, 2))
+        for r in rows[1:]:
+            for cell in r[2:]:
+                if cell not in ("", "ausente"):
+                    self.assertTrue(0 <= float(cell) <= 20)
 
     def test_undone_assessment_of_an_empty_submission_costs_nothing(self):
         sub = next(s for s in self.data["submissions"] if s["id"] == 1004)

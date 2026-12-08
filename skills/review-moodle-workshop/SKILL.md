@@ -366,10 +366,16 @@ Prefer these over changing the rubric's criterion weights (in the workshop's
    override and the Portuguese feedback text, with the teacher's decisions.
 3. `W publish exports/ws<wid>/publish.json --dry-run`. Show the teacher one
    author feedback and one reviewer feedback from `publish.json`.
-4. On the teacher's go: `W publish ... --only <student number>`, then
-   `W verify ... --only <student number>`. Ask the teacher to run "Calculate
-   submission grades" and "Calculate assessment grades" and check that
-   student in Moodle.
+4. **Offer to publish one student first**, as a question of its own, before
+   anything is written: "Quer que publique primeiro só um aluno, para
+   verificar no Moodle antes de publicar os restantes? (recomendado)".
+   Suggest a student whose grades show most of what the plan does (one who
+   assessed others and has feedback on both sides), by name and number.
+   - Yes: `W publish ... --only <student number>`, then `W verify ...
+     --only <student number>`. Ask the teacher to run "Calculate submission
+     grades" and "Calculate assessment grades", check that student's grades
+     and feedback in Moodle, and say whether to go on.
+   - No: go to the next step, which publishes everyone.
 5. On the teacher's go: `W publish exports/ws<wid>/publish.json`, then
    `W verify exports/ws<wid>/publish.json`. Students who skipped assessments
    are planned at 0, which `verify` checks like any other value.
@@ -381,13 +387,31 @@ partial failure.
 
 ## 8. CSV export
 
+Once `publish.json` exists (published or not), ask the teacher, as a
+question of its own: "Quer exportar as notas finais num CSV, de 0 a 20, com
+o número, o nome, a nota da submissão, a nota da avaliação e a nota final?".
+On yes:
+
 ```bash
-W csv exports/ws<wid>/publish.json [--scale 20]
+W csv exports/ws<wid>/publish.json
 ```
 
-Writes `submission-grades.csv` (`studentId,submissionGrade`) and
-`review-grades.csv` (`studentId,reviewGrade`) next to the plan, on a 0-20
-scale by default, from exactly what was published.
+It writes, next to the plan, from exactly what the plan publishes, on a
+0-20 scale (`--scale` for another):
+
+- `notas-finais.csv`: `número,nome,nota submissão,nota avaliação,nota
+  final`, one row per student, for the teacher (opens in Excel with the
+  accents right). The assessment grade is the mean of the student's
+  assessment grades, as Moodle aggregates them; the final adds both over the
+  workshop's two maxima, as Moodle's gradebook does. An absent student has
+  `ausente` as submission and final grade; a skipped submission (no usable
+  reference review) leaves both blank, and `csv` names those students.
+- `submission-grades.csv` and `review-grades.csv` (`studentId` and one
+  grade), for importing elsewhere.
+
+Give the teacher the absolute path of `notas-finais.csv`. If the plan
+changes after the CSV was written (a regrade, another decision), run `plan`
+and `csv` again.
 
 ## Without subagents
 

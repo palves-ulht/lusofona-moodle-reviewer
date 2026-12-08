@@ -148,10 +148,12 @@ A typical run:
    with another maximum or other levels, or not at all. Then it writes a
    report comparing each peer assessment with its own, with proposed
    grades.
-7. On your request: plan, dry run, publish one student, check, publish all,
-   and verify. Then you recalculate the grades in Moodle and close the
-   workshop.
-8. Optionally, CSVs of submission and review grades on a 0-20 scale.
+7. On your request: plan and dry run. It offers to publish one student first,
+   for you to check in Moodle, then publishes everyone and verifies. Then you
+   recalculate the grades in Moodle and close the workshop.
+8. It asks whether you want the final grades in a CSV, `notas-finais.csv`,
+   on a 0-20 scale: number, name, submission grade, assessment grade and
+   final grade.
 
 The grading is blind: the agents that grade never see the peers' grades. If
 your agent can start subagents, they grade in parallel; if not, the agent

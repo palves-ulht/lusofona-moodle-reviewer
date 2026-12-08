@@ -750,6 +750,8 @@ def publish_plan(data, references, strictness, reference_weight, comparison=None
         if ref is None or ref["confidence"] == "low":
             plan["skipped"].append({"submissionid": sub["id"],
                                     "author": author["name"],
+                                    "authorid": author["userid"],
+                                    "number": author["number"],
                                     "reason": "no usable reference review"})
             continue
         n_missed, allocated = missed(author["userid"])

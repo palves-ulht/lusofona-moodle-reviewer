@@ -1092,13 +1092,58 @@ def cmd_verify(m, args):
 
 # What the submission CSV says for a student who submitted nothing.
 ABSENT = "absent"
+# The final-grades CSV is for the teacher, in Portuguese.
+ABSENT_PT = "ausente"
+FINAL_CSV = "notas-finais.csv"
+FINAL_HEADER = ["número", "nome", "nota submissão", "nota avaliação", "nota final"]
+
+
+def _final_rows(plan, scale):
+    """One row per student, from exactly what the plan publishes, on a
+    0..scale scale: number, name, submission grade, assessment grade (the
+    mean of the student's assessment grades, as Moodle aggregates them) and
+    final grade (both together over the two maxima, as Moodle's gradebook
+    adds them). An absent student has no submission or final grade; a
+    student whose submission was skipped has none either, since nothing
+    about it is published; a student with no assessment to do has a blank
+    assessment grade, counted as 0 in the final."""
+    maxsub, maxrev = plan["maxima"]["submission"], plan["maxima"]["assessment"]
+    people = {}
+    for s in plan["submissions"] + plan["skipped"] + plan.get("absent", []):
+        people[s["number"]] = s["author"]
+    reviews = {}
+    for a in plan["assessments"]:
+        people.setdefault(a["number"], a["reviewer"])
+        reviews.setdefault(a["number"], []).append(a["gradinggradeover"])
+    submitted = {s["number"]: s["gradeover"] for s in plan["submissions"]}
+    absent = {s["number"] for s in plan.get("absent", [])}
+    skipped = {s["number"] for s in plan["skipped"]}
+
+    def fmt(points, maximum):
+        return f"{scale * points / maximum:.2f}" if maximum else ""
+
+    rows = []
+    for number, name in sorted(people.items(), key=lambda p: p[1]):
+        mine = reviews.get(number)
+        review_pts = sum(mine) / len(mine) if mine else None
+        review = "" if review_pts is None else fmt(review_pts, maxrev)
+        if number in absent:
+            sub = final = ABSENT_PT
+        elif number in skipped or number not in submitted:
+            sub = final = ""
+        else:
+            sub = fmt(submitted[number], maxsub)
+            final = fmt(submitted[number] + (review_pts or 0), maxsub + maxrev)
+        rows.append([number, name, sub, review, final])
+    return rows
 
 
 def cmd_csv(args):
-    """Two CSVs next to the plan, studentId and grade on a 0..scale scale:
-    the submission grade, and the review grade (the mean of the student's
-    assessment grades, as Moodle aggregates them). A student who submitted
-    nothing has `absent` as submission grade: an absence is not a 0."""
+    """CSVs next to the plan, on a 0..scale scale, from exactly what it
+    publishes: notas-finais.csv for the teacher (number, name, submission,
+    assessment and final grade), and submission-grades.csv and
+    review-grades.csv (studentId and one grade) for importing elsewhere. A
+    student who submitted nothing is absent, not 0."""
     path = Path(args.plan)
     plan = json.loads(path.read_text())
     maxsub, maxrev = plan["maxima"]["submission"], plan["maxima"]["assessment"]
@@ -1113,6 +1158,14 @@ def cmd_csv(args):
         "review-grades.csv": ("reviewGrade", {
             n: args.scale * sum(g) / len(g) / maxrev for n, g in reviews.items()}),
     }
+    # With a byte order mark, so that Excel reads the accents as UTF-8.
+    final = path.parent / FINAL_CSV
+    rows = _final_rows(plan, args.scale)
+    with open(final, "w", newline="", encoding="utf-8-sig") as f:
+        out = csv.writer(f)
+        out.writerow(FINAL_HEADER)
+        out.writerows(rows)
+    print(f"{len(rows)} students -> {final}")
     for name, (column, grades) in tables.items():
         with open(path.parent / name, "w", newline="") as f:
             out = csv.writer(f)
@@ -1122,8 +1175,9 @@ def cmd_csv(args):
                 out.writerow([number, grade if grade == ABSENT else f"{grade:.2f}"])
         print(f"{len(grades)} students -> {path.parent / name}")
     if plan["skipped"]:
-        print(f"warning: {len(plan['skipped'])} skipped submission(s) are not "
-              f"in submission-grades.csv", file=sys.stderr)
+        print(f"warning: {len(plan['skipped'])} skipped submission(s) have no "
+              f"submission or final grade in the CSVs: "
+              f"{', '.join(s['author'] for s in plan['skipped'])}", file=sys.stderr)
 
 
 # ---------------------------------------------------------------------- main
