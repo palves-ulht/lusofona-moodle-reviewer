@@ -64,11 +64,19 @@ Run `W list`. If it says there is no token or the token is invalid, run
 `W login` yourself, following `references/setup.md`: it opens a sign-in page
 in the teacher's browser and waits up to 10 minutes, so run it in the
 background if you can. Tell the teacher to sign in on that page, never in
-the chat. When it prints "Entrou como ...", tell the teacher, in their
-language, who they signed in as, that the token is saved in the file whose
-path `W login` printed, readable only by them, and that you never see it:
-the scripts read it, you do not. Then run `W list` again. Never open, print
-or copy the config file, and never put the token in a command.
+the chat.
+
+When `W login` prints "Entrou como ...", your next message to the teacher,
+before you run anything else, must say all three of these, not a summary
+of them. In Portuguese, with the name and the path `W login` printed
+(translate it if the teacher writes in another language):
+
+> Entrou no Moodle como <nome>. O token ficou guardado em `<caminho>`, um
+> ficheiro que só a sua conta consegue ler. Eu nunca vejo o token: só os
+> scripts o leem desse ficheiro.
+
+Then run `W list` again. Never open, print or copy the config file, and
+never put the token in a command.
 
 If the teacher only asked to connect, stop here: tell them who they are
 signed in as and how many workshops `W list` found, and that they can now

@@ -37,9 +37,10 @@ never in this conversation.
    you only see what `W login` prints.
 
 4. It prints "Entrou como <name>", the path of the file where the token is
-   saved, and ends. Tell the teacher who they signed in as, that the token
-   is in that file (give the path), readable only by them, and that you
-   never see it: the scripts read it from there. Never open or print that
+   saved, and ends. Before running anything else, tell the teacher, with
+   the message in step 0 of SKILL.md, who they signed in as, the path of
+   that file, that only their account can read it, and that you never see
+   the token: the scripts read it from there. Never open or print that
    file. Then run `W list` to confirm.
 
 If they paste their password or the token into the chat anyway, tell them to

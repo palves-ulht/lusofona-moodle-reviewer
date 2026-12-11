@@ -584,6 +584,7 @@ class BrowserLogin(unittest.TestCase):
         self.assertEqual(self.result["info"]["fullname"], "Ana <Silva>")
         self.assertIn("Ana &lt;Silva&gt;", page)
         self.assertIn("Pode fechar esta janela", page)
+        self.assertIn("O agente nunca vê o token", page)
 
 
 class SchoolYear(unittest.TestCase):

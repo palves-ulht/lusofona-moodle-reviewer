@@ -16,7 +16,7 @@ import threading
 import urllib.parse
 import webbrowser
 
-from moodle import MoodleError
+from moodle import CONFIG, MoodleError
 
 TIMEOUT = 600  # seconds the page waits for the teacher
 _MAX_BODY = 64 * 1024
@@ -36,6 +36,7 @@ button { margin-top: 1.5rem; width: 100%; padding: .7rem; font: inherit;
          border-radius: 6px; cursor: pointer; }
 button:hover { background: #0a5196; }
 .note { font-size: .9rem; color: #5c6166; }
+code { overflow-wrap: anywhere; }
 .error { padding: .75rem; background: #fbe9e9; color: #8c1c1c;
          border-radius: 6px; }
 .done { padding: .75rem; background: #e6f4ea; color: #1e5631;
@@ -79,6 +80,9 @@ def _done(info):
     return _page("Ligado ao Moodle", f"""
 <h1>Ligado ao Moodle</h1>
 <p class="done">Entrou como <strong>{name}</strong>.</p>
+<p>O token ficou guardado em <code>{html.escape(str(CONFIG))}</code>, um
+ficheiro que só a sua conta consegue ler. O agente nunca vê o token: só os
+scripts o leem desse ficheiro.</p>
 <p>Pode fechar esta janela e voltar ao agente.</p>
 """)
 
