@@ -1,6 +1,6 @@
 {
   "name": "lusofona-moodle-reviewer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Review a peer-assessed Moodle workshop with an AI agent: grade every submission against the rubric, check the peers' assessments and comments, and publish grades and feedback to Moodle.",
   "icon": "./.claude-plugin/icon.png",
   "author": {
