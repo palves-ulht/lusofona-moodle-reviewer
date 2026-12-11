@@ -61,7 +61,7 @@ def _form(site, action, error="", username=""):
 <form method="post" action="{html.escape(action)}">
   <label for="username">Utilizador</label>
   <input id="username" name="username" autocomplete="username"
-         value="{html.escape(username)}"{"" if username else " autofocus"}>
+         placeholder="ex: p1234" value="{html.escape(username)}"{"" if username else " autofocus"}>
   <label for="password">Palavra-passe</label>
   <input id="password" name="password" type="password"
          autocomplete="current-password"{" autofocus" if username else ""}>
