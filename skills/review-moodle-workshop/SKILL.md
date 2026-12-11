@@ -1,6 +1,6 @@
 ---
 name: review-moodle-workshop
-description: Review a peer-assessed Moodle workshop ("Workshop" activity, "avaliação por pares") on the Lusófona Moodle. The agent grades every submission (photos of diagrams or handwritten work, code, PDFs, online text) against the workshop's rubric without seeing the peers' grades, judges the quality of the peers' comments, compares every peer assessment with its own, proposes submission and review grades, and, only when the teacher asks, publishes grades and feedback in Portuguese to Moodle and exports them as CSV. Also guides the first-time Moodle connection (getting a personal token). Use when a teacher asks to review, check, audit, grade or publish a Moodle workshop or its peer assessments ("corrigir o workshop", "rever as avaliações dos alunos", "lançar as notas do workshop no Moodle"), or to connect to Moodle for that.
+description: Review a peer-assessed Moodle workshop ("Workshop" activity, "avaliação por pares") on the Lusófona Moodle. The agent grades every submission (photos of diagrams or handwritten work, code, PDFs, online text) against the workshop's rubric without seeing the peers' grades, judges the quality of the peers' comments, compares every peer assessment with its own, proposes submission and review grades, and, only when the teacher asks, publishes grades and feedback in Portuguese to Moodle and exports them as CSV. Also guides the first-time Moodle connection (getting a personal token). Use when a teacher asks to review, check, audit, grade or publish a Moodle workshop or its peer assessments ("corrigir o workshop", "rever as avaliações dos alunos", "lançar as notas do workshop no Moodle"), or to connect to Moodle for that ("liga-me ao Moodle", "entrar no Moodle").
 ---
 
 # Review a Moodle workshop
@@ -64,7 +64,15 @@ Run `W list`. If it says there is no token or the token is invalid, run
 `W login` yourself, following `references/setup.md`: it opens a sign-in page
 in the teacher's browser and waits up to 10 minutes, so run it in the
 background if you can. Tell the teacher to sign in on that page, never in
-the chat. When it prints "Entrou como ...", run `W list` again.
+the chat. When it prints "Entrou como ...", tell the teacher, in their
+language, who they signed in as, that the token is saved in the file whose
+path `W login` printed, readable only by them, and that you never see it:
+the scripts read it, you do not. Then run `W list` again. Never open, print
+or copy the config file, and never put the token in a command.
+
+If the teacher only asked to connect, stop here: tell them who they are
+signed in as and how many workshops `W list` found, and that they can now
+ask to review one by its name.
 
 ## 1. Pick the workshop and check it is ready
 

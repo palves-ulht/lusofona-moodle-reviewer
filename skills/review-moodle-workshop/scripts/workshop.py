@@ -93,11 +93,12 @@ def cmd_login(args):
         info = _connect(base, username, password, token)
     else:
         info = browser_login(
-            base, lambda username, password, token:
-            _connect(base, username, password, token),
+            base, lambda username, password:
+            _connect(base, username, password, ""),
             open_browser=not args.no_browser)
     print(f"Entrou como {info['fullname']} em {info['sitename']}. "
-          f"Token guardado em {CONFIG}, legível só por si.")
+          f"Token guardado em {CONFIG}, legível só por si. O agente não vê "
+          "o token: só os scripts o leem desse ficheiro.")
     print(f"Para o revogar mais tarde: {base}/user/managetoken.php")
 
 

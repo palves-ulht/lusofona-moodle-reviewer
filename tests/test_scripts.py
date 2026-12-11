@@ -511,9 +511,9 @@ class BrowserLogin(unittest.TestCase):
         self.result = {}
         announced = threading.Event()
 
-        def connect(username, password, token):
-            self.tries.append((username, password, token))
-            if password != "certa" and not token:
+        def connect(username, password):
+            self.tries.append((username, password))
+            if password != "certa":
                 raise MoodleError("Utilizador ou palavra-passe errados.")
             return {"fullname": "Ana <Silva>"}
 
@@ -534,8 +534,8 @@ class BrowserLogin(unittest.TestCase):
         self.assertTrue(announced.wait(5))
 
     def tearDown(self):
-        if self.thread.is_alive():  # end it: sign in with a token
-            self.post(token="t")
+        if self.thread.is_alive():  # end it: sign in
+            self.post(username="ana", password="certa")
         self.thread.join(5)
 
     def request(self, url, data=None, headers=None):
@@ -585,10 +585,6 @@ class BrowserLogin(unittest.TestCase):
         self.assertIn("Ana &lt;Silva&gt;", page)
         self.assertIn("Pode fechar esta janela", page)
 
-    def test_token_for_microsoft_accounts(self):
-        self.post(token=" abc ")
-        self.thread.join(5)
-        self.assertEqual(self.tries, [("", "", "abc")])
 
 
 class LoginErrors(unittest.TestCase):

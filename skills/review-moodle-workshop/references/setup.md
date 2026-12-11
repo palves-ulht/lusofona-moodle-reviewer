@@ -36,7 +36,11 @@ never in this conversation.
    page, which waits for another try. Nothing typed on the page reaches you:
    you only see what `W login` prints.
 
-4. It prints "Entrou como <name>" and ends. Then run `W list` to confirm.
+4. It prints "Entrou como <name>", the path of the file where the token is
+   saved, and ends. Tell the teacher who they signed in as, that the token
+   is in that file (give the path), readable only by them, and that you
+   never see it: the scripts read it from there. Never open or print that
+   file. Then run `W list` to confirm.
 
 If they paste their password or the token into the chat anyway, tell them to
 revoke that token (below) and sign in again.
@@ -65,9 +69,10 @@ in the conversation.
 - **The account signs in through an external login** (e.g. a Microsoft
   button) and has no Moodle password: `token.php` cannot work for it. The
   teacher can ask the Moodle administrators for a token for the "Moodle
-  mobile web service", then paste it on the same page, under "Entra no
-  Moodle só com a conta Microsoft?" (or, without a browser, run
-  `workshop.py login --token` in their own terminal).
+  mobile web service", then paste it when running
+  `workshop.py login --token` in their own terminal window. Give them the
+  exact command, as in "Without a browser on this computer"; never let them
+  paste the token in the chat.
 - **"ninguém entrou no Moodle em 10 minutos"**: run `W login` again.
 - **"Web services are not enabled"** or a similar error: the site
   configuration changed; the administrators have to re-enable the mobile

@@ -35,8 +35,6 @@ button { margin-top: 1.5rem; width: 100%; padding: .7rem; font: inherit;
          font-weight: 600; color: #fff; background: #0f6cbf; border: 0;
          border-radius: 6px; cursor: pointer; }
 button:hover { background: #0a5196; }
-details { margin-top: 1.5rem; }
-summary { cursor: pointer; color: #0f6cbf; }
 .note { font-size: .9rem; color: #5c6166; }
 .error { padding: .75rem; background: #fbe9e9; color: #8c1c1c;
          border-radius: 6px; }
@@ -67,14 +65,6 @@ def _form(site, action, error="", username=""):
   <label for="password">Palavra-passe</label>
   <input id="password" name="password" type="password"
          autocomplete="current-password"{" autofocus" if username else ""}>
-  <details>
-    <summary>Entra no Moodle só com a conta Microsoft?</summary>
-    <p class="note">Nesse caso não tem palavra-passe do Moodle. Peça aos
-    administradores do Moodle um token para o serviço "Moodle mobile web
-    service" e cole-o aqui, deixando os campos acima vazios.</p>
-    <label for="token">Token</label>
-    <input id="token" name="token" type="password" autocomplete="off">
-  </details>
   <button type="submit">Entrar</button>
 </form>
 <p class="note">A palavra-passe segue deste computador diretamente para o
@@ -95,7 +85,7 @@ def _done(info):
 
 def browser_login(site, connect, timeout=TIMEOUT, open_browser=True, announce=print):
     """Serve the sign-in page until `connect` accepts what the teacher typed,
-    and return what it returned. `connect(username, password, token)` either
+    and return what it returned. `connect(username, password)` either
     returns a dict with the user's "fullname" or raises MoodleError with a
     message for the teacher, in Portuguese, shown above the form."""
     secret = "/" + secrets.token_urlsafe(24)
@@ -145,13 +135,13 @@ def browser_login(site, connect, timeout=TIMEOUT, open_browser=True, announce=pr
             fields = urllib.parse.parse_qs(self.rfile.read(length).decode(),
                                            keep_blank_values=True)
             field = lambda name: (fields.get(name) or [""])[0]
-            username, password, token = field("username").strip(), field("password"), field("token").strip()
-            if not token and not (username and password):
+            username, password = field("username").strip(), field("password")
+            if not (username and password):
                 self._send(200, _form(site, secret, "Escreva o utilizador e a "
                                       "palavra-passe.", username))
                 return
             try:
-                info = connect(username, password, token)
+                info = connect(username, password)
             except MoodleError as error:
                 self._send(200, _form(site, secret, str(error), username))
                 return

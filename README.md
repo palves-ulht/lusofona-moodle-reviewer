@@ -103,14 +103,13 @@ antes não conseguiu.
 
 Abra o agente numa pasta sua para este trabalho, por exemplo uma pasta
 `moodle-reviews` na sua pasta pessoal (`/Users/<utilizador>/moodle-reviews`
-no macOS, `C:\Users\<utilizador>\moodle-reviews` no Windows), e peça, em
-português ou em inglês:
+no macOS, `C:\Users\<utilizador>\moodle-reviews` no Windows), e peça:
 
 ```
-corrige o workshop do Moodle
+liga-me ao Moodle
 ```
 
-Da primeira vez, o agente abre no browser uma página **"Ligar ao Moodle"**.
+O agente abre logo no browser uma página **"Ligar ao Moodle"**.
 Entre aí com o utilizador e a palavra-passe que usa no Moodle; a página diz-lhe
 quando a pode fechar. Obtém do Moodle um token pessoal (do mesmo tipo que a
 aplicação móvel do Moodle usa) e guarda apenas o token, legível só por si, em
@@ -122,8 +121,8 @@ palavra-passe nem o token no chat.
 
 Se entra no Moodle só com a conta Microsoft, não tem palavra-passe do Moodle:
 peça aos administradores do Moodle um token para o serviço "Moodle mobile web
-service" e cole-o na mesma página, em "Entra no Moodle só com a conta
-Microsoft?".
+service". Depois cole esse token no seu próprio terminal, com o comando
+`workshop.py login --token`. O agente dá-lhe o comando completo.
 
 O token age em seu nome, com as suas permissões. Para o revogar:
 https://moodle.ensinolusofona.pt/user/managetoken.php
