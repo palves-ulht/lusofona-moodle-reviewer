@@ -14,45 +14,61 @@ courses they teach.
 
 ## Getting the token
 
-Guide the teacher through this; do not do it for them.
+You start the sign-in; the teacher types their password in their browser,
+never in this conversation.
 
-1. Give them the exact command, with the absolute path of this skill's
-   `scripts/` folder filled in, for example:
+1. Run `W login` yourself, in the background if your tools allow it: it
+   waits up to 10 minutes for the teacher. It serves a sign-in page on this
+   computer only (127.0.0.1, at an address with a random secret in it) and
+   opens it in the teacher's default browser.
 
-   ```
-   python3 "<folder of this skill>/scripts/workshop.py" login
-   ```
+2. Tell the teacher, in their language, that a "Ligar ao Moodle" page has
+   opened in their browser, and to sign in there with the username and
+   password they use on Moodle. If no page opened, give them the address
+   `W login` printed. Never ask them to type the password or the token in
+   the chat.
 
-   The folder depends on the agent and how the skill was installed (for
-   example under `~/.claude/plugins/`, `~/.codex/plugins/` or
-   `~/.gemini/skills/`): use the real absolute path of the folder holding
-   this skill's SKILL.md.
+3. The page sends the username and password once to
+   `https://moodle.ensinolusofona.pt/login/token.php` (service
+   `moodle_mobile_app`), gets the token, checks it, and saves it to
+   `~/.config/lusofona-moodle-reviewer/config.json`, readable only by the
+   teacher. The password is never stored. A wrong password is shown on the
+   page, which waits for another try. Nothing typed on the page reaches you:
+   you only see what `W login` prints.
 
-2. Ask them to run it **in their own terminal window**, not through you and
-   not through any shortcut that runs commands inside this conversation
-   (such as Claude Code's `!` prefix). The command asks for the username and
-   password interactively, with the password hidden; that only works in a
-   real terminal, and it keeps the password out of this conversation.
+4. It prints "Signed in as <name>" and ends. Then run `W list` to confirm.
 
-3. They type the username they use to sign in to Moodle and their password.
-   The script sends them once to `https://moodle.ensinolusofona.pt/login/token.php`
-   (service `moodle_mobile_app`), receives the token, checks it, and saves it
-   to `~/.config/lusofona-moodle-reviewer/config.json`, readable only by them.
-   The password is never stored.
+If they paste their password or the token into the chat anyway, tell them to
+revoke that token (below) and sign in again.
 
-4. It prints "Signed in as <name>". Then run `W list` yourself to confirm.
+### Without a browser on this computer
 
-Never ask the teacher to paste their password or the token into the chat. If
-they do anyway, tell them to revoke that token (below) and run `login` again.
+When the agent runs on a remote machine (over SSH, in a container) the
+teacher's browser cannot reach the page. Then give them the exact command to
+run **in their own terminal window** on that machine, with the absolute path
+of the folder holding this skill's SKILL.md (it depends on the agent and how
+the skill was installed, for example under `~/.claude/plugins/`,
+`~/.codex/plugins/` or `~/.gemini/skills/`):
+
+```
+python3 "<folder of this skill>/scripts/workshop.py" login --terminal
+```
+
+It asks for the username and the password (hidden) in the terminal. Not
+through you, and not through a shortcut that runs commands inside this
+conversation (such as Claude Code's `!` prefix): that would put the password
+in the conversation.
 
 ## If the login is refused
 
-- **Wrong username or password**: Moodle answers "Invalid login"; try again.
+- **Wrong username or password**: the page says so; they try again.
 - **The account signs in through an external login** (e.g. a Microsoft
   button) and has no Moodle password: `token.php` cannot work for it. The
   teacher can ask the Moodle administrators for a token for the "Moodle
-  mobile web service", then run `workshop.py login --token`, which asks for
-  the token hidden in the same way.
+  mobile web service", then paste it on the same page, under "Entra no
+  Moodle só com a conta Microsoft?" (or, without a browser, run
+  `workshop.py login --token` in their own terminal).
+- **"Nobody signed in within 10 minutes"**: run `W login` again.
 - **"Web services are not enabled"** or a similar error: the site
   configuration changed; the administrators have to re-enable the mobile
   web service.

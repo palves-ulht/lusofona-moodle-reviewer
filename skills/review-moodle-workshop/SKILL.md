@@ -59,11 +59,11 @@ Moodle, which the teacher confirms in step 1.
 
 ## 0. Connect to Moodle (once per teacher)
 
-Run `W list`. If it says there is no token or the token is invalid, follow
-`references/setup.md` with the teacher: they run `W login` **in their own
-terminal** (give them the full command with the absolute path), type their
-Moodle username and password there, and the token is saved to
-`~/.config/lusofona-moodle-reviewer/config.json`. Then run `W list` again.
+Run `W list`. If it says there is no token or the token is invalid, run
+`W login` yourself, following `references/setup.md`: it opens a sign-in page
+in the teacher's browser and waits up to 10 minutes, so run it in the
+background if you can. Tell the teacher to sign in on that page, never in
+the chat. When it prints "Signed in as ...", run `W list` again.
 
 ## 1. Pick the workshop and check it is ready
 

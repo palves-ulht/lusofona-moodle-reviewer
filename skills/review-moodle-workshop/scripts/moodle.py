@@ -24,7 +24,9 @@ PHASE_EVALUATION = 40
 
 
 class MoodleError(RuntimeError):
-    pass
+    def __init__(self, message, code=None):
+        super().__init__(message)
+        self.code = code  # Moodle's errorcode, when Moodle gave one
 
 
 def load_config():
@@ -62,7 +64,8 @@ def fetch_token(base, username, password):
     with urllib.request.urlopen(req, timeout=60) as response:
         result = json.load(response)
     if "token" not in result:
-        raise MoodleError(f"Moodle refused the login: {result.get('error') or result}")
+        raise MoodleError(f"Moodle refused the login: {result.get('error') or result}",
+                          result.get("errorcode"))
     return result["token"]
 
 
@@ -89,8 +92,7 @@ class Moodle:
                      or DEFAULT_URL).rstrip("/")
         self.token = token or os.environ.get("MOODLE_TOKEN") or config.get("token")
         if not self.token:
-            raise MoodleError("no Moodle token yet: run `workshop.py login` "
-                              "in your own terminal first")
+            raise MoodleError("no Moodle token yet: run `workshop.py login` first")
         self._userid = None
 
     def ws(self, function, **params):
@@ -106,8 +108,9 @@ class Moodle:
         if isinstance(result, dict) and "exception" in result:
             if result.get("errorcode") == "invalidtoken":
                 raise MoodleError("the Moodle token is invalid or was revoked: "
-                                  "run `workshop.py login` again")
-            raise MoodleError(f"{function}: {result.get('errorcode')}: {result.get('message')}")
+                                  "run `workshop.py login` again", "invalidtoken")
+            raise MoodleError(f"{function}: {result.get('errorcode')}: {result.get('message')}",
+                              result.get("errorcode"))
         return result
 
     @property

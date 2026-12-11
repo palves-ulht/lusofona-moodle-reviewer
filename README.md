@@ -106,12 +106,19 @@ Start your agent in a folder of your own for this work, for example
 review Moodle workshop
 ```
 
-The first time, the agent gives you a `workshop.py login` command to run **in
-your own terminal**. It asks for your Moodle username and password, gets a
-personal token from Moodle (the same kind the Moodle mobile app uses), and
-saves only the token, in `~/.config/lusofona-moodle-reviewer/config.json`,
-readable only by you. Your password is never stored and never goes through
-the agent. Never paste the password or the token into the chat.
+The first time, the agent opens a **"Ligar ao Moodle"** page in your
+browser. Sign in there with the username and password you use on Moodle;
+the page tells you when you can close it. It gets a personal token from
+Moodle (the same kind the Moodle mobile app uses) and saves only the token,
+in `~/.config/lusofona-moodle-reviewer/config.json`, readable only by you.
+The page runs on your own computer and sends your password straight to
+Moodle: it is never stored and never goes through the agent. Never paste the
+password or the token into the chat.
+
+If you sign in to Moodle only with your Microsoft account, you have no Moodle
+password: ask the Moodle administrators for a token for the "Moodle mobile
+web service" and paste it on the same page, under "Entra no Moodle só com a
+conta Microsoft?".
 
 The token acts as you, with your permissions. To revoke it:
 https://moodle.ensinolusofona.pt/user/managetoken.php

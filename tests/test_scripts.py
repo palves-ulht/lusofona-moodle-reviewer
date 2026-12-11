@@ -8,14 +8,20 @@ import contextlib
 import csv
 import io
 import json
+import re
 import shutil
 import tempfile
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
 import unittest
 import zipfile
 from unittest import mock
 from pathlib import Path
 
 import fixture  # also puts the scripts folder on sys.path
+import login
 import report
 import workshop
 from moodle import MoodleError, assessment_grade
@@ -495,6 +501,108 @@ class Absent(unittest.TestCase):
         plan = report.publish_plan(self.data, self.references, 2, 4)
         carla = next(s for s in plan["submissions"] if s["number"] == "a22507890")
         self.assertGreater(carla["gradeover"], 0)
+
+
+class BrowserLogin(unittest.TestCase):
+    """The sign-in page `login` serves, with Moodle replaced by `connect`."""
+
+    def setUp(self):
+        self.tries = []
+        self.result = {}
+        announced = threading.Event()
+
+        def connect(username, password, token):
+            self.tries.append((username, password, token))
+            if password != "certa" and not token:
+                raise MoodleError("Utilizador ou palavra-passe errados.")
+            return {"fullname": "Ana <Silva>"}
+
+        def announce(text, **_):
+            self.url = re.search(r"http://\S+", text).group()
+            announced.set()
+
+        def serve():
+            try:
+                self.result["info"] = login.browser_login(
+                    "https://moodle.example", connect, timeout=20,
+                    open_browser=False, announce=announce)
+            except MoodleError as error:
+                self.result["error"] = error
+
+        self.thread = threading.Thread(target=serve, daemon=True)
+        self.thread.start()
+        self.assertTrue(announced.wait(5))
+
+    def tearDown(self):
+        if self.thread.is_alive():  # end it: sign in with a token
+            self.post(token="t")
+        self.thread.join(5)
+
+    def request(self, url, data=None, headers=None):
+        body = urllib.parse.urlencode(data).encode() if data is not None else None
+        req = urllib.request.Request(url, data=body, headers=headers or {})
+        try:
+            with urllib.request.urlopen(req, timeout=5) as response:
+                return response.status, response.read().decode()
+        except urllib.error.HTTPError as error:
+            return error.code, ""
+
+    def post(self, headers=None, **fields):
+        return self.request(self.url, fields, headers)
+
+    def test_serves_the_form_on_this_computer_only(self):
+        self.assertTrue(self.url.startswith("http://127.0.0.1:"))
+        status, page = self.request(self.url)
+        self.assertEqual(status, 200)
+        self.assertIn('type="password"', page)
+        self.assertIn("moodle.example", page)
+
+    def test_wrong_address_and_other_sites_are_refused(self):
+        origin = self.url.rsplit("/", 1)[0]
+        self.assertEqual(self.request(origin + "/")[0], 404)
+        for origin in ("https://evil.example", "null"):
+            self.assertEqual(self.post({"Origin": origin},
+                                       username="a", password="certa")[0], 404)
+        self.assertEqual(self.tries, [])
+
+    def test_wrong_password_shows_the_error_and_keeps_waiting(self):
+        status, page = self.post(username="ana", password="errada")
+        self.assertIn("palavra-passe errados", page)
+        self.assertIn('value="ana"', page)
+        self.assertNotIn("errada", page)
+        self.assertTrue(self.thread.is_alive())
+
+    def test_empty_form_does_not_reach_moodle(self):
+        status, page = self.post(username="ana", password="")
+        self.assertIn("Escreva o utilizador", page)
+        self.assertEqual(self.tries, [])
+
+    def test_sign_in_ends_the_command(self):
+        origin = self.url.rsplit("/", 1)[0]
+        status, page = self.post({"Origin": origin}, username="ana", password="certa")
+        self.thread.join(5)
+        self.assertEqual(self.result["info"]["fullname"], "Ana <Silva>")
+        self.assertIn("Ana &lt;Silva&gt;", page)
+        self.assertIn("Pode fechar esta janela", page)
+
+    def test_token_for_microsoft_accounts(self):
+        self.post(token=" abc ")
+        self.thread.join(5)
+        self.assertEqual(self.tries, [("", "", "abc")])
+
+
+class LoginErrors(unittest.TestCase):
+
+    def test_moodle_refusals_are_explained_in_portuguese(self):
+        refusal = MoodleError("Moodle refused the login: Invalid login", "invalidlogin")
+        with mock.patch.object(workshop, "fetch_token", side_effect=refusal), \
+                mock.patch.object(workshop, "save_config") as save:
+            with self.assertRaisesRegex(MoodleError, "palavra-passe errados"):
+                workshop._connect("https://moodle.example", "ana", "x", "")
+        with mock.patch.object(workshop, "fetch_token", side_effect=OSError("offline")):
+            with self.assertRaisesRegex(MoodleError, "Não foi possível contactar"):
+                workshop._connect("https://moodle.example", "ana", "x", "")
+        save.assert_not_called()
 
 
 class Migration(unittest.TestCase):

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Review a peer-assessed Moodle workshop with an AI agent, from the command line.
 
-    workshop.py login                  once, in your own terminal
+    workshop.py login                  once: sign in from a page in your browser
     workshop.py list
     workshop.py export 61
     workshop.py prepare exports/ws61/workshop.json
@@ -39,26 +39,63 @@ from pathlib import Path, PurePosixPath
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import report as results  # noqa: E402
+from login import browser_login  # noqa: E402
 from moodle import (CONFIG, DEFAULT_URL, PHASES, PHASE_EVALUATION, Moodle,  # noqa: E402
                     IMG_SRC, MoodleError, current_grades, fetch_token,
                     has_online_text, load_config, rubric, save_config,
                     strip_html)
 
 
-def cmd_login(args):
-    """Get a personal web service token and store it in CONFIG. Run it in
-    your own terminal: the password is typed there, sent to Moodle once and
-    never stored or shown to the agent."""
-    base = (args.url or load_config().get("url") or DEFAULT_URL).rstrip("/")
-    if args.token:
-        token = getpass.getpass("Moodle token (hidden): ").strip()
-    else:
-        print(f"Moodle: {base}")
-        username = input("Username (the one you sign in to Moodle with): ").strip()
-        password = getpass.getpass("Password (hidden, not stored): ")
-        token = fetch_token(base, username, password)
-    info = Moodle(base, token).ws("core_webservice_get_site_info")
+# What the sign-in page tells the teacher when Moodle says no, by errorcode.
+LOGIN_ERRORS = {
+    "invalidlogin": "Utilizador ou palavra-passe errados. Tente de novo.",
+    "invalidtoken": "O Moodle não aceitou esse token. Confirme que o copiou "
+                    "inteiro, ou peça outro.",
+    "enablewsdescription": "O Moodle tem os serviços web desligados: só os "
+                           "administradores do Moodle o podem resolver.",
+    "servicenotavailable": "O Moodle não permite o acesso pela aplicação "
+                           "móvel: só os administradores do Moodle o podem "
+                           "resolver.",
+}
+
+
+def _connect(base, username, password, token):
+    """Get and check a token, save it, and return the user's site info.
+    Errors come back in Portuguese, for the sign-in page."""
+    try:
+        if not token:
+            token = fetch_token(base, username, password)
+        info = Moodle(base, token).ws("core_webservice_get_site_info")
+    except MoodleError as error:
+        raise MoodleError(LOGIN_ERRORS.get(error.code) or
+                          f"O Moodle recusou a ligação: {error}", error.code)
+    except OSError as error:
+        raise MoodleError(f"Não foi possível contactar o Moodle em {base}. "
+                          f"Confirme a ligação à internet. ({error})")
     save_config({**load_config(), "url": base, "token": token})
+    return info
+
+
+def cmd_login(args):
+    """Get a personal web service token and store it in CONFIG. By default
+    the teacher signs in on a page this command opens in their browser, so
+    the password is never typed where the agent can see it. --terminal asks
+    in the terminal instead, for a computer without a browser."""
+    base = (args.url or load_config().get("url") or DEFAULT_URL).rstrip("/")
+    if args.terminal or args.token:
+        print(f"Moodle: {base}")
+        token = username = password = ""
+        if args.token:
+            token = getpass.getpass("Moodle token (hidden): ").strip()
+        else:
+            username = input("Username (the one you sign in to Moodle with): ").strip()
+            password = getpass.getpass("Password (hidden, not stored): ")
+        info = _connect(base, username, password, token)
+    else:
+        info = browser_login(
+            base, lambda username, password, token:
+            _connect(base, username, password, token),
+            open_browser=not args.no_browser)
     print(f"Signed in as {info['fullname']} on {info['sitename']}. "
           f"Token saved to {CONFIG}, readable only by you.")
     print(f"To revoke it later: {base}/user/managetoken.php")
@@ -1206,11 +1243,17 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("login", help="get a Moodle token and save it (run in "
-                                     "your own terminal)")
+    p = sub.add_parser("login", help="get a Moodle token and save it, signing "
+                                     "in from a page in your browser")
     p.add_argument("--url", help=f"Moodle address (default: {DEFAULT_URL})")
+    p.add_argument("--no-browser", action="store_true",
+                   help="print the sign-in page's address instead of opening it")
+    p.add_argument("--terminal", action="store_true",
+                   help="ask for username and password in this terminal "
+                        "instead (run it in your own terminal)")
     p.add_argument("--token", action="store_true",
-                   help="paste an existing token instead of signing in")
+                   help="paste an existing token in this terminal instead of "
+                        "signing in")
 
     sub.add_parser("list", help="show every workshop in your courses")
 
