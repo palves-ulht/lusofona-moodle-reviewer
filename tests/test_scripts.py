@@ -586,6 +586,26 @@ class BrowserLogin(unittest.TestCase):
         self.assertIn("Pode fechar esta janela", page)
 
 
+class SchoolYear(unittest.TestCase):
+    """`list` shows only the current school year, read from the "26_" that
+    starts every course's idnumber on the Lusófona Moodle."""
+
+    def course(self, idnumber, start):
+        return {"idnumber": idnumber, "startdate": start}
+
+    def test_year_comes_from_the_idnumber(self):
+        self.assertEqual(workshop.school_year(self.course("26_260_7337", 0)), 2026)
+        self.assertEqual(workshop.school_year(self.course("25_260_0", 0)), 2025)
+        for idnumber in ("", None, "260_7337", "abc"):
+            self.assertIsNone(workshop.school_year(self.course(idnumber, 0)))
+
+    def test_current_year_is_the_latest_one_started(self):
+        # Next year's courses open months before it begins.
+        courses = [self.course("25_260_7337", 100), self.course("26_260_7337", 200),
+                   self.course("x", 300)]
+        self.assertEqual(workshop.current_year(courses, 150), 2025)
+        self.assertEqual(workshop.current_year(courses, 250), 2026)
+        self.assertIsNone(workshop.current_year([self.course("x", 0)], 250))
 
 class LoginErrors(unittest.TestCase):
 

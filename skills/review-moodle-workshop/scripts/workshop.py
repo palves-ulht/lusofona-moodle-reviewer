@@ -30,6 +30,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 import urllib.parse
 import zipfile
 from pathlib import Path, PurePosixPath
@@ -102,17 +103,39 @@ def cmd_login(args):
     print(f"Para o revogar mais tarde: {base}/user/managetoken.php")
 
 
-def _workshops(m):
-    """Every workshop in every course the token's user is enrolled in."""
+def school_year(course):
+    """The school year a course belongs to, as the year it starts in (2026
+    for 2026/27), or None. The Lusófona Moodle starts every course's
+    idnumber with it, as in "26_260_7337". The course dates cannot tell:
+    next year's courses open in July, before this year is over."""
+    match = re.match(r"(\d{2})_", course.get("idnumber") or "")
+    return 2000 + int(match.group(1)) if match else None
+
+
+def current_year(courses, now):
+    """The latest school year of the courses that have started by `now`, or
+    None when no course says which year it is."""
+    started = [school_year(c) for c in courses if c.get("startdate", 0) <= now]
+    return max((y for y in started if y), default=None)
+
+
+def _workshops(m, this_year_only=False):
+    """Every workshop in every course the token's user is enrolled in, or
+    with this_year_only, in the courses of the current school year (and in
+    any course whose year is unknown). Also returns the course names and
+    the current year."""
     courses = m.ws("core_enrol_get_users_courses", userid=m.userid)
+    year = current_year(courses, time.time())
+    if this_year_only and year:
+        courses = [c for c in courses if school_year(c) in (year, None)]
     names = {c["id"]: c["shortname"] for c in courses}
     found = m.ws("mod_workshop_get_workshops_by_courses",
                  courseids=[c["id"] for c in courses])["workshops"]
-    return found, names
+    return found, names, year
 
 
 def _find(m, workshopid):
-    found, names = _workshops(m)
+    found, names, _ = _workshops(m)
     for w in found:
         if w["id"] == workshopid:
             return w, names.get(w["course"], str(w["course"]))
@@ -120,7 +143,10 @@ def _find(m, workshopid):
 
 
 def cmd_list(m, args):
-    found, names = _workshops(m)
+    found, names, year = _workshops(m, this_year_only=not args.all)
+    if year and not args.all:
+        print(f"Workshops do ano letivo {year}/{(year + 1) % 100:02d} "
+              f"(os dos anos anteriores: list --all)")
     print(f"{'wid':>5} {'cmid':>7} {'fase':<15} {'subm.':>5}  nome")
     for w in sorted(found, key=lambda x: x["id"]):
         count = m.ws("mod_workshop_get_submissions",
@@ -1262,7 +1288,10 @@ def main():
                    help="colar neste terminal um token que já tem, em vez de "
                         "entrar com a palavra-passe")
 
-    sub.add_parser("list", help="mostrar todos os workshops das suas unidades curriculares")
+    p = sub.add_parser("list", help="mostrar os workshops das suas unidades "
+                                    "curriculares do ano letivo atual")
+    p.add_argument("--all", action="store_true",
+                   help="mostrar também os dos anos letivos anteriores")
 
     p = sub.add_parser("export", help="transferir submissões, avaliações dos colegas e ficheiros")
     p.add_argument("workshopid", type=int, help="a coluna wid do `list`")

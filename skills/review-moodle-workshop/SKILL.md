@@ -76,7 +76,11 @@ ask to review one by its name.
 
 ## 1. Pick the workshop and check it is ready
 
-`W list` shows every workshop in the teacher's courses. The id to use is the
+`W list` shows the workshops in the teacher's courses of the current school
+year; `W list --all` adds those of past years. Use `--all` only when the
+teacher asks for a past year's workshop, or names one that `W list` does not
+show; when you then find it, say which school year it is from. Show the
+teacher only the current year's workshops otherwise. The id to use is the
 `wid` column (the instance id), not the `id=` in the Moodle URL (that is the
 `cmid`). Find the workshop the teacher named by matching its name (case
 and accents ignored). If the teacher gave no name, or it matches none or

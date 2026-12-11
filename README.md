@@ -132,8 +132,10 @@ https://moodle.ensinolusofona.pt/user/managetoken.php
 Peça por palavras suas, indicando o workshop pelo nome que tem no Moodle, por
 exemplo "corrige o workshop TPC teórico 3". Basta parte do nome; se
 corresponder a mais do que um workshop, ou se não indicar nenhum, o agente
-mostra os seus workshops por nome e unidade curricular e pergunta qual é. Nas
-mensagens, refere-se aos workshops pelo nome e aos alunos pelo nome e número,
+mostra os seus workshops por nome e unidade curricular e pergunta qual é.
+Procura só nos workshops do ano letivo atual; para um de um ano anterior,
+diga-o no pedido, por exemplo "corrige o workshop TPC teórico 3 de 2025/26".
+Nas mensagens, refere-se aos workshops pelo nome e aos alunos pelo nome e número,
 nunca pelos ids internos do Moodle. No Claude Code também pode escrever
 `/lusofona-moodle-reviewer:review-moodle-workshop TPC teórico 3`.
 
