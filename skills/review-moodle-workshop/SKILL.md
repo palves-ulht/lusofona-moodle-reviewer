@@ -6,8 +6,8 @@ description: Review a peer-assessed Moodle workshop ("Workshop" activity, "avali
 # Review a Moodle workshop
 
 The teacher names a workshop; you take it from export to published grades,
-stopping for the teacher's decisions. Argument, optional: the workshop id,
-e.g. `61`. The submission/review split is the workshop's own setting in
+stopping for the teacher's decisions. Argument, optional: the workshop's
+name or part of it, e.g. `TPC teórico 3`. The submission/review split is the workshop's own setting in
 Moodle, which the teacher confirms in step 1.
 
 ## Ground rules
@@ -69,8 +69,10 @@ Moodle username and password there, and the token is saved to
 
 `W list` shows every workshop in the teacher's courses. The id to use is the
 `wid` column (the instance id), not the `id=` in the Moodle URL (that is the
-`cmid`). If the teacher gave no id, show the workshops by name and course
-(not by id) and ask which one. Then:
+`cmid`). Find the workshop the teacher named by matching its name (case
+and accents ignored). If the teacher gave no name, or it matches none or
+more than one, show the workshops by name and course (not by id) and ask
+which one. Then:
 
 ```bash
 W export <wid>

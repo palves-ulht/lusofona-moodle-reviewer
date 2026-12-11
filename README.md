@@ -118,11 +118,13 @@ https://moodle.ensinolusofona.pt/user/managetoken.php
 
 ## Using it
 
-Ask in your own words, e.g. "corrige o workshop 61" or "review workshop
-61". The agent lists your workshops by name if you do not give the id. In
-its messages it calls workshops by their name and students by name and
-number, never by Moodle's internal ids. In Claude Code you can also type
-`/lusofona-moodle-reviewer:review-moodle-workshop 61`.
+Ask in your own words, naming the workshop as it appears in Moodle, e.g.
+"corrige o workshop TPC teórico 3" or "review the TPC teórico 3 workshop".
+Part of the name is enough; if it matches more than one workshop, or you
+give no name, the agent lists your workshops by name and course and asks
+which one. In its messages it calls workshops by their name and students by
+name and number, never by Moodle's internal ids. In Claude Code you can also
+type `/lusofona-moodle-reviewer:review-moodle-workshop TPC teórico 3`.
 
 A typical run:
 
@@ -196,8 +198,8 @@ The agent writes it from your answers, and you can edit it too.
 
 ## Student data
 
-Everything is written to `exports/ws<id>/` in the folder where you started
-the agent: submissions, names, student numbers and grades. Keep that folder
+Everything is written to a folder under `exports/` in the folder where you
+started the agent: submissions, names, student numbers and grades. Keep that folder
 private and out of any git repository.
 
 The submissions, and the names and numbers the agent shows you, are also sent
