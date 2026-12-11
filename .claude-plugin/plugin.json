@@ -1,6 +1,6 @@
 {
   "name": "lusofona-moodle-reviewer",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Rever um workshop do Moodle com avaliação por pares com um agente de IA: corrigir cada submissão segundo a rubrica, conferir as avaliações e os comentários dos colegas e publicar as notas e o feedback no Moodle.",
   "icon": "./.claude-plugin/icon.png",
   "author": {
