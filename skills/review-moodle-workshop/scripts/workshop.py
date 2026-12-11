@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Review a peer-assessed Moodle workshop with an AI agent, from the command line.
+"""Rever um workshop do Moodle com avaliação por pares, com um agente de IA, na linha de comandos.
 
-    workshop.py login                  once: sign in from a page in your browser
+    workshop.py login                  uma vez: entrar numa página no browser
     workshop.py list
     workshop.py export 61
     workshop.py prepare exports/ws61/workshop.json
@@ -16,8 +16,8 @@
     workshop.py verify exports/ws61/publish.json
     workshop.py csv exports/ws61/publish.json
 
-Only `publish` without --dry-run writes to Moodle. Everything else reads from
-Moodle or works offline on the files under exports/.
+Só o `publish` sem --dry-run escreve no Moodle. Todos os outros comandos leem
+do Moodle ou trabalham offline sobre os ficheiros em exports/.
 """
 import argparse
 import csv
@@ -86,19 +86,19 @@ def cmd_login(args):
         print(f"Moodle: {base}")
         token = username = password = ""
         if args.token:
-            token = getpass.getpass("Moodle token (hidden): ").strip()
+            token = getpass.getpass("Token do Moodle (escondido): ").strip()
         else:
-            username = input("Username (the one you sign in to Moodle with): ").strip()
-            password = getpass.getpass("Password (hidden, not stored): ")
+            username = input("Utilizador (o que usa para entrar no Moodle): ").strip()
+            password = getpass.getpass("Palavra-passe (escondida, não fica guardada): ")
         info = _connect(base, username, password, token)
     else:
         info = browser_login(
             base, lambda username, password, token:
             _connect(base, username, password, token),
             open_browser=not args.no_browser)
-    print(f"Signed in as {info['fullname']} on {info['sitename']}. "
-          f"Token saved to {CONFIG}, readable only by you.")
-    print(f"To revoke it later: {base}/user/managetoken.php")
+    print(f"Entrou como {info['fullname']} em {info['sitename']}. "
+          f"Token guardado em {CONFIG}, legível só por si.")
+    print(f"Para o revogar mais tarde: {base}/user/managetoken.php")
 
 
 def _workshops(m):
@@ -115,33 +115,33 @@ def _find(m, workshopid):
     for w in found:
         if w["id"] == workshopid:
             return w, names.get(w["course"], str(w["course"]))
-    raise MoodleError(f"workshop {workshopid} not found among your courses")
+    raise MoodleError(f"o workshop {workshopid} não existe nas suas unidades curriculares")
 
 
 def cmd_list(m, args):
     found, names = _workshops(m)
-    print(f"{'wid':>5} {'cmid':>7} {'phase':<11} {'subs':>5}  name")
+    print(f"{'wid':>5} {'cmid':>7} {'fase':<15} {'subm.':>5}  nome")
     for w in sorted(found, key=lambda x: x["id"]):
         count = m.ws("mod_workshop_get_submissions",
                      workshopid=w["id"], perpage=1)["totalcount"]
         print(f"{w['id']:>5} {w['coursemodule']:>7} "
-              f"{PHASES.get(w['phase'], w['phase']):<11} {count:>5}  "
+              f"{PHASES.get(w['phase'], w['phase']):<15} {count:>5}  "
               f"{w['name'][:44]}")
-        print(f"{'':>31}{names.get(w['course'], '')[:70]}")
+        print(f"{'':>35}{names.get(w['course'], '')[:70]}")
 
 
 def cmd_export(m, args):
     workshop, course = _find(m, args.workshopid)
     if workshop["strategy"] != "accumulative":
-        raise MoodleError(f"grading strategy is {workshop['strategy']!r}; only "
-                          f"'accumulative' is supported")
+        raise MoodleError(f"a estratégia de avaliação é {workshop['strategy']!r}; só "
+                          f"a 'accumulative' (avaliação acumulativa) é suportada")
     out = Path(args.out or f"exports/ws{args.workshopid}")
     (out / "files").mkdir(parents=True, exist_ok=True)
 
     access = m.ws("mod_workshop_get_workshop_access_information",
                   workshopid=args.workshopid)
     if not access.get("canviewallsubmissions"):
-        print("warning: your account cannot see every submission here",
+        print("aviso: a sua conta não consegue ver todas as submissões deste workshop",
               file=sys.stderr)
 
     submissions = m.ws("mod_workshop_get_submissions",
@@ -182,8 +182,8 @@ def cmd_export(m, args):
                 a["reviewer"] = users.get(a["reviewerid"])
 
     if dims is None:
-        raise MoodleError("no assessment exists in this workshop, so there is "
-                          "no rubric to read and nothing to check")
+        raise MoodleError("este workshop não tem nenhuma avaliação, por isso não "
+                          "há rubrica para ler nem nada para verificar")
     report = m.ws("mod_workshop_get_grades_report",
                   workshopid=args.workshopid, perpage=1000)["report"]
     payload = {"workshopid": args.workshopid, "cmid": workshop["coursemodule"],
@@ -201,8 +201,8 @@ def cmd_export(m, args):
                "report": report}
     (out / "workshop.json").write_text(
         json.dumps(payload, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(submissions)} submissions, "
-          f"{sum(len(s['assessments']) for s in submissions)} peer assessments "
+    print(f"{len(submissions)} submissões, "
+          f"{sum(len(s['assessments']) for s in submissions)} avaliações dos colegas "
           f"-> {out}/workshop.json")
     _readiness(payload)
 
@@ -210,10 +210,10 @@ def cmd_export(m, args):
 def _readiness(payload):
     """Warns when the peer assessments or Moodle's grades are not final yet."""
     phase = payload["phase"]
-    print(f"phase: {PHASES.get(phase, phase)}")
+    print(f"fase: {PHASES.get(phase, phase)}")
     if phase < PHASE_EVALUATION:
-        print("warning: the assessment phase is still open, so peer "
-              "assessments may be missing or change", file=sys.stderr)
+        print("aviso: a fase de avaliação ainda está aberta, por isso podem "
+              "faltar avaliações dos colegas ou estas podem mudar", file=sys.stderr)
     done = [a for s in payload["submissions"] for a in s["assessments"]
             if a["grade"] is not None]
     # Moodle leaves the submission grade out entirely until it is calculated.
@@ -221,11 +221,11 @@ def _readiness(payload):
                 if s.get("grade") is None and _graded(s)]
     unweighed = [a for a in done if a["gradinggrade"] is None]
     if ungraded or unweighed:
-        print(f"warning: Moodle has not calculated the grades yet "
-              f"({len(ungraded)} submission grade(s) and {len(unweighed)} "
-              f"assessment grade(s) missing). Run 'Calculate submission "
-              f"grades' and 'Calculate assessment grades' in the workshop, "
-              f"then export again", file=sys.stderr)
+        print(f"aviso: o Moodle ainda não calculou as notas (faltam "
+              f"{len(ungraded)} nota(s) de submissão e {len(unweighed)} "
+              f"nota(s) de avaliação). Calcule no workshop as notas das "
+              f"submissões e as notas das avaliações e exporte de novo",
+              file=sys.stderr)
 
 
 def _graded(sub):
@@ -283,7 +283,7 @@ def _install_hint():
     this script, so the teacher can copy it as it is."""
     python = "py" if os.name == "nt" else f'"{sys.executable}"'
     return (f"{python} -m pip install pillow pillow-heif   "
-            f"(or install ImageMagick), then run prepare again")
+            f"(ou instale o ImageMagick), e depois corra o prepare de novo")
 
 
 def _jpeg_segments(data):
@@ -454,12 +454,12 @@ def _unzip(src, dest):
                    and not i.filename.startswith("__MACOSX/")
                    and PurePosixPath(i.filename).name != ".DS_Store"]
         if len(members) > ZIP_MAX_FILES or sum(i.file_size for i in members) > ZIP_MAX_BYTES:
-            raise MoodleError(f"{src.name} expands beyond the limits "
-                              f"({ZIP_MAX_FILES} files, {ZIP_MAX_BYTES >> 20} MB)")
+            raise MoodleError(f"{src.name} descomprimido excede os limites "
+                              f"({ZIP_MAX_FILES} ficheiros, {ZIP_MAX_BYTES >> 20} MB)")
         for info in members:
             parts = PurePosixPath(info.filename).parts
             if info.filename.startswith("/") or ".." in parts:
-                raise MoodleError(f"{src.name}: unsafe path {info.filename!r}")
+                raise MoodleError(f"{src.name}: caminho inseguro {info.filename!r}")
             target = dest.joinpath(*parts)
             target.parent.mkdir(parents=True, exist_ok=True)
             with z.open(info) as fin, open(target, "wb") as fout:
@@ -501,8 +501,8 @@ def _submission_files(sub, base, review, new_converter=False):
     for f in sub.get("attachmentfiles") or []:
         src = base / f.get("localpath", "")
         if not f.get("localpath") or not src.exists():
-            raise MoodleError(f"submission {sub['id']}: {f['filename']} was not "
-                              f"downloaded; re-run `export` without --no-files")
+            raise MoodleError(f"submissão {sub['id']}: {f['filename']} não foi "
+                              f"transferido; corra de novo o `export` sem --no-files")
         staged.append(str(_stage(src, dest_dir, f.get("mimetype", ""))))
     if has_online_text(sub):
         local = {}
@@ -510,10 +510,10 @@ def _submission_files(sub, base, review, new_converter=False):
             src = base / f.get("localpath", "")
             if not f.get("localpath") or not src.exists():
                 raise MoodleError(
-                    f"submission {sub['id']}: the image {f['filename']} of the "
-                    f"online text was not downloaded; re-run `export` without "
-                    f"--no-files (exports made before this version did not "
-                    f"download them)")
+                    f"submissão {sub['id']}: a imagem {f['filename']} do texto "
+                    f"online não foi transferida; corra de novo o `export` sem "
+                    f"--no-files (as exportações feitas antes desta versão não "
+                    f"as transferiam)")
             path = _stage(src, dest_dir, f.get("mimetype", ""))
             local[f["filename"]] = path.name
             staged.append(str(path))
@@ -564,25 +564,25 @@ def _reading_problems(dest_dir):
                   or importlib.util.find_spec("pillow_heif") is not None)
     for p in _unconverted(dest_dir):
         if not converters:
-            why = "no image converter is installed"
+            why = "não há nenhum conversor de imagens instalado"
         elif p.suffix.lower() in (".heic", ".heif") and not reads_heic:
-            why = "nothing installed here reads HEIC"
+            why = "nada do que está instalado lê HEIC"
         else:
-            why = "the file may be damaged or not an image"
-        problems.append(f"{p.relative_to(dest_dir)}: could not be converted to "
-                        f"JPEG ({why})")
+            why = "o ficheiro pode estar danificado ou não ser uma imagem"
+        problems.append(f"{p.relative_to(dest_dir)}: não foi possível converter "
+                        f"para JPEG ({why})")
     for p in _large(dest_dir):
         problems.append(f"{p.relative_to(dest_dir)}: {p.stat().st_size / 1e6:.1f} MB "
-                        f"and not resized; the agent may refuse to open an "
-                        f"image this big")
+                        f"e não foi reduzida; o agente pode recusar-se a abrir "
+                        f"uma imagem tão grande")
     text = dest_dir / ONLINE_TEXT
     if text.exists():
         for match in IMG_SRC.finditer(text.read_text(encoding="utf-8-sig")):
             src = match.group(2)
             if "/" in src or ":" in src or not (dest_dir / src).exists():
-                problems.append(f"{ONLINE_TEXT}: image {_image_name(src)!r} was "
-                                f"not downloaded; export again, delete "
-                                f"{dest_dir} and re-run prepare")
+                problems.append(f"{ONLINE_TEXT}: a imagem {_image_name(src)!r} não "
+                                f"foi transferida; exporte de novo, apague "
+                                f"{dest_dir} e corra de novo o prepare")
     return problems
 
 
@@ -632,7 +632,7 @@ def cmd_prepare(args):
         students, indent=1, ensure_ascii=False), encoding="utf-8")
 
     def who(sid):
-        return f"{students[str(sid)]['name']} ({students[str(sid)]['number']}, submission {sid})"
+        return f"{students[str(sid)]['name']} ({students[str(sid)]['number']}, submissão {sid})"
 
     queue, empty, invalid, problems = [], [], {}, {}
     files_of, reviews = {}, {}
@@ -682,37 +682,37 @@ def cmd_prepare(args):
         "pending": bonus_queue}, indent=1, ensure_ascii=False), encoding="utf-8")
 
     total = len(data["submissions"])
-    print(f"{total} submissions: {len(reviews)} with a reference review, "
-          f"{len(queue)} pending, {len(empty)} absent (nothing submitted)")
+    print(f"{total} submissões: {len(reviews)} com correção de referência, "
+          f"{len(queue)} por corrigir, {len(empty)} ausente(s) (nada submetido)")
     for sid in empty:
-        print(f"  absent (no file, no text): {who(sid)}")
+        print(f"  ausente (sem ficheiro nem texto): {who(sid)}")
     for sid, error in invalid.items():
-        print(f"  invalid review of {who(sid)}, back in the queue: {error}")
+        print(f"  correção inválida de {who(sid)}, de volta à fila: {error}")
     for sid, found in problems.items():
         for problem in found:
-            print(f"  {who(sid)} may be unreadable: {problem}")
+            print(f"  {who(sid)} pode estar ilegível: {problem}")
     if _converter_would_help([review / "files" / str(sid) for sid in problems]):
-        print(f"  to convert the images above, install a converter: {_install_hint()}")
+        print(f"  para converter as imagens acima, instale um conversor: {_install_hint()}")
     if strays:
-        print(f"  files in {REVIEWS}/ for no submission of this workshop: {strays}")
+        print(f"  ficheiros em {REVIEWS}/ que não são de nenhuma submissão deste workshop: {strays}")
     if bonus_max is None:
-        print(f"  comment bonus: not chosen yet. Propose it to the teacher, then "
-              f"`workshop.py decide {path} --bonus <points>` (0 for none)")
+        print(f"  bónus dos comentários: ainda não escolhido. Proponha-o ao docente e depois "
+              f"`workshop.py decide {path} --bonus <pontos>` (0 para nenhum)")
     elif not bonus_max:
-        print("  comment bonus: none, as the teacher chose")
+        print("  bónus dos comentários: nenhum, por escolha do docente")
     else:
-        print(f"  comment bonus: up to {bonus_max}; {len(bonus_queue)} peer "
-              f"assessment(s) with comments to judge -> {review / 'bonus-queue.json'}")
+        print(f"  bónus dos comentários: até {bonus_max}; {len(bonus_queue)} "
+              f"avaliação(ões) com comentários a apreciar -> {review / 'bonus-queue.json'}")
     for error in bonus_invalid:
-        print(f"  invalid judgement, back in the bonus queue: {error}")
+        print(f"  apreciação inválida, de volta à fila do bónus: {error}")
     if reference:
-        print(f"  reference material: {len(reference)} file(s) in {base / 'reference'}")
+        print(f"  material de referência: {len(reference)} ficheiro(s) em {base / 'reference'}")
     else:
-        print(f"  reference material: none yet. The exercise statement, slides "
-              f"(as PDF), a cheat sheet or a model solution put in "
-              f"{base / 'reference'} are read by every grader")
-    print(f"  interpretation notes: {notes if notes.exists() else 'none (' + str(notes) + ')'}")
-    print(f"  authors of the submissions: {review / 'students.json'}")
+        print(f"  material de referência: ainda nenhum. O enunciado, os slides "
+              f"(em PDF), uma folha de consulta ou uma resolução modelo colocados em "
+              f"{base / 'reference'} são lidos por todos os corretores")
+    print(f"  notas de interpretação: {notes if notes.exists() else 'nenhuma (' + str(notes) + ')'}")
+    print(f"  autores das submissões: {review / 'students.json'}")
     print(f"-> {review / 'queue.json'}")
 
 
@@ -721,7 +721,7 @@ def _author(sub):
     knows a submission by. No grades, so the session can read it while the
     grading is still blind."""
     user = sub.get("author") or {}
-    return {"name": user.get("fullname") or f"user {sub['authorid']}",
+    return {"name": user.get("fullname") or f"utilizador {sub['authorid']}",
             "number": user.get("idnumber") or ""}
 
 
@@ -773,8 +773,8 @@ def _submission_of(data, who):
              or needle == _author(s)["number"].casefold()
              or (not needle.isdigit() and needle in _author(s)["name"].casefold())]
     if len(found) != 1:
-        names = ", ".join(_author(s)["name"] for s in found) or "nobody"
-        raise MoodleError(f"{who!r} must match one submission, matched {names}")
+        names = ", ".join(_author(s)["name"] for s in found) or "ninguém"
+        raise MoodleError(f"{who!r} tem de corresponder a uma só submissão; corresponde a: {names}")
     return found[0]
 
 
@@ -786,17 +786,17 @@ def cmd_confirm(args):
     author = _author(sub)
     path = Path(args.export).parent / REVIEWS / f"{sub['id']}.json"
     if not path.exists():
-        raise MoodleError(f"{author['name']} ({author['number']}): {path} does not exist")
+        raise MoodleError(f"{author['name']} ({author['number']}): {path} não existe")
     review = json.loads(path.read_text(encoding="utf-8-sig"))
     if review.get("confidence") != "low":
-        print(f"{author['name']} ({author['number']}): confidence is already "
+        print(f"{author['name']} ({author['number']}): a confiança já é "
               f"{review.get('confidence')!r}")
         return
     review["confidence"] = "medium"
     review["confirmed_by_teacher"] = True
     path.write_text(json.dumps(review, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"{author['name']} ({author['number']}): confirmed by the teacher, "
-          f"now counts as medium confidence")
+    print(f"{author['name']} ({author['number']}): confirmada pelo docente, "
+          f"conta agora como confiança média")
 
 
 # -------------------------------------------------------------------- report
@@ -834,8 +834,8 @@ def _knobs(args, base):
         flag = getattr(args, name)
         value = decided.get(name, default) if flag is None else flag
         if flag is not None and name in decided and flag != decided[name]:
-            print(f"warning: --{name.replace('_', '-')} {flag:g} differs from "
-                  f"the {decided[name]:g} the teacher decided", file=sys.stderr)
+            print(f"aviso: --{name.replace('_', '-')} {flag:g} é diferente do "
+                  f"{decided[name]:g} que o docente decidiu", file=sys.stderr)
         values.append(float(value))
     return values
 
@@ -854,15 +854,15 @@ def _undecided(base, data):
     decided = _decisions(base)
     confirmed = decided.get("formula")
     if confirmed != list(results.maxima(data)):
-        what = ("not confirmed by the teacher yet" if confirmed is None else
-                f"confirmed for maxima {confirmed[0]:g}/{confirmed[1]:g}, but "
-                f"the workshop now has {results.maxima(data)[0]:g}/"
+        what = ("ainda não foi confirmada pelo docente" if confirmed is None else
+                f"foi confirmada para os máximos {confirmed[0]:g}/{confirmed[1]:g}, "
+                f"mas o workshop tem agora {results.maxima(data)[0]:g}/"
                 f"{results.maxima(data)[1]:g}")
-        print(f"warning: the formula of the final grade is {what} "
-              f"(`workshop.py formula`, then `decide --formula-ok`)", file=sys.stderr)
+        print(f"aviso: a fórmula da nota final {what} "
+              f"(`workshop.py formula`, depois `decide --formula-ok`)", file=sys.stderr)
     if decided.get("bonus") is None:
-        print("warning: the teacher has not chosen the comment bonus yet, so "
-              "none is applied (`workshop.py decide --bonus`)", file=sys.stderr)
+        print("aviso: o docente ainda não escolheu o bónus dos comentários, por "
+              "isso não se aplica nenhum (`workshop.py decide --bonus`)", file=sys.stderr)
 
 
 def cmd_formula(args):
@@ -875,7 +875,7 @@ def cmd_formula(args):
     print(results.formula(data, strictness, reference_weight, args.comparison, decided.get("bonus"),
                           decided.get("missed", results.DEFAULT_MISSED)))
     if decided.get("formula") == list(results.maxima(data)):
-        print("(confirmed by the teacher)")
+        print("(confirmada pelo docente)")
 
 
 def cmd_decide(args):
@@ -888,38 +888,38 @@ def cmd_decide(args):
     decided = json.loads(record.read_text(encoding="utf-8-sig")) if record.exists() else {}
     if args.formula_ok:
         decided["formula"] = list(results.maxima(json.loads(path.read_text(encoding="utf-8-sig"))))
-        print(f"formula confirmed for maxima {decided['formula'][0]:g}/"
-              f"{decided['formula'][1]:g} (exporting again with other maxima "
-              f"asks for it again)")
+        print(f"fórmula confirmada para os máximos {decided['formula'][0]:g}/"
+              f"{decided['formula'][1]:g} (se exportar de novo com outros "
+              f"máximos, volta a ser pedida)")
     if args.missed:
         decided["missed"] = args.missed
-        print("an undone assessment costs " + (
-            "the whole activity (final 0)" if args.missed == "final"
-            else "only its own 0 in the review grade"))
+        print("uma avaliação por fazer custa " + (
+            "a atividade inteira (nota final 0)" if args.missed == "final"
+            else "só o seu próprio 0 na nota da avaliação"))
     if args.bonus is not None:
         if not 0 <= args.bonus <= 100:
-            raise MoodleError("--bonus must be between 0 and 100")
+            raise MoodleError("--bonus tem de estar entre 0 e 100")
         decided["bonus"] = args.bonus
         if not args.bonus:
-            print("comment bonus: none. Existing judgements in bonus/ are ignored.")
+            print("bónus dos comentários: nenhum. As apreciações já feitas em bonus/ são ignoradas.")
         else:
             above = [p.name for p in sorted((base / "bonus").glob("*.json"))
                      if json.loads(p.read_text(encoding="utf-8-sig")).get("bonus", 0) > args.bonus]
-            print(f"comment bonus: up to {args.bonus} points per peer assessment.")
+            print(f"bónus dos comentários: até {args.bonus} pontos por avaliação.")
             if above:
-                print(f"  {len(above)} existing judgement(s) above {args.bonus} go "
-                      f"back in the bonus queue at the next prepare: {above}")
+                print(f"  {len(above)} apreciação(ões) já feita(s) acima de {args.bonus} "
+                      f"volta(m) à fila do bónus no próximo prepare: {above}")
     for name in KNOBS:
         value = getattr(args, name)
         if value is not None:
             if value < 0:
-                raise MoodleError(f"--{name.replace('_', '-')} cannot be negative")
+                raise MoodleError(f"--{name.replace('_', '-')} não pode ser negativo")
             decided[name] = value
             print(f"{name.replace('_', ' ')}: {value:g}")
     if not (args.formula_ok or args.missed or args.bonus is not None
             or any(getattr(args, name) is not None for name in KNOBS)):
-        raise MoodleError("nothing to record: give --formula-ok, --missed, "
-                          "--bonus, --strictness or --reference-weight")
+        raise MoodleError("nada a registar: indique --formula-ok, --missed, "
+                          "--bonus, --strictness ou --reference-weight")
     record.write_text(json.dumps(decided, indent=1), encoding="utf-8")
 
 
@@ -929,7 +929,7 @@ def _migrate(base):
     old, new = base / "claude", base / REVIEWS
     if old.is_dir() and not new.exists():
         old.rename(new)
-        print(f"moved {old} to {new}")
+        print(f"{old} movido para {new}")
 
 
 def _load(args):
@@ -951,7 +951,7 @@ def cmd_report(args):
     out = Path(args.out or path.parent / f"results-workshop-{results.slug(data['name'])}.md")
     out.write_text(text, encoding="utf-8")
     pending = len(data["submissions"]) - len(references)
-    print(f"{len(references)} reference reviews, {pending} submissions without one -> {out}")
+    print(f"{len(references)} correções de referência, {pending} submissões sem correção -> {out}")
 
 
 def cmd_plan(args):
@@ -964,14 +964,14 @@ def cmd_plan(args):
                                 _bonus(path.parent), _missed_rule(path.parent))
     out = Path(args.out or path.parent / "publish.json")
     out.write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(plan['submissions'])} submission and "
-          f"{len(plan['assessments'])} assessment overrides, "
-          f"{len(plan['skipped'])} submissions skipped, "
-          f"{len(plan['absent'])} students absent -> {out}")
+    print(f"{len(plan['submissions'])} notas de submissão e "
+          f"{len(plan['assessments'])} notas de avaliação a substituir, "
+          f"{len(plan['skipped'])} submissões ignoradas, "
+          f"{len(plan['absent'])} alunos ausentes -> {out}")
     for s in plan["skipped"]:
-        print(f"  skipped {s['author']} (submission {s['submissionid']}): {s['reason']}")
+        print(f"  ignorada: {s['author']} (submissão {s['submissionid']}): {s['reason']}")
     for s in plan["absent"]:
-        print(f"  absent, no override: {s['author']} ({s['number']})")
+        print(f"  ausente, nada a substituir: {s['author']} ({s['number']})")
 
 
 # ------------------------------------------------------------------- publish
@@ -991,17 +991,17 @@ def cmd_publish(m, args):
 
     problems = []
     if workshop["phase"] != PHASE_EVALUATION:
-        problems.append(f"the workshop is in the {PHASES.get(workshop['phase'])} "
-                        f"phase; overriding grades needs the evaluation phase")
+        problems.append(f"o workshop está na fase {PHASES.get(workshop['phase'])}; "
+                        f"para substituir notas tem de estar na fase de avaliação final")
     maxima = plan["maxima"]
     if (workshop["grade"], workshop["gradinggrade"]) != (maxima["submission"],
                                                          maxima["assessment"]):
         problems.append(
-            f"the workshop's maxima are {workshop['grade']:g}/"
-            f"{workshop['gradinggrade']:g}, the plan needs "
-            f"{maxima['submission']:g}/{maxima['assessment']:g}: the settings "
-            f"changed since the export; export again, confirm the formula "
-            f"with the teacher, and redo the report and plan")
+            f"os máximos do workshop são {workshop['grade']:g}/"
+            f"{workshop['gradinggrade']:g} e o plano precisa de "
+            f"{maxima['submission']:g}/{maxima['assessment']:g}: as definições "
+            f"mudaram desde a exportação; exporte de novo, confirme a fórmula "
+            f"com o docente e refaça o relatório e o plano")
 
     live_subs = {s["id"]: s for s in m.ws("mod_workshop_get_submissions",
                                           workshopid=workshopid,
@@ -1009,29 +1009,29 @@ def cmd_publish(m, args):
     live = _live_assessments(m, plan)
     for s in plan["submissions"]:
         if s["submissionid"] not in live_subs:
-            problems.append(f"submission {s['submissionid']} no longer exists")
+            problems.append(f"a submissão {s['submissionid']} já não existe")
     for a in plan["assessments"]:
         now = live.get(a["assessmentid"])
         if now is None:
-            problems.append(f"assessment {a['assessmentid']} no longer exists")
+            problems.append(f"a avaliação {a['assessmentid']} já não existe")
         elif now["grade"] != a["grade"] or int(now["weight"]) != a["weight"]:
-            problems.append(f"assessment {a['assessmentid']} ({a['reviewer']}) "
-                            f"changed since the export: export again")
+            problems.append(f"a avaliação {a['assessmentid']} ({a['reviewer']}) "
+                            f"mudou desde a exportação: exporte de novo")
 
     if problems:
         for p in problems:
-            print(f"{'warning' if args.dry_run else 'error'}: {p}", file=sys.stderr)
+            print(f"{'aviso' if args.dry_run else 'erro'}: {p}", file=sys.stderr)
         if not args.dry_run:
-            raise MoodleError(f"{len(problems)} problem(s), nothing was written")
+            raise MoodleError(f"{len(problems)} problema(s), nada foi escrito")
 
     for s in plan["submissions"]:
-        print(f"  submission {s['submissionid']:>6} {s['author']:<30} "
+        print(f"  submissão {s['submissionid']:>6} {s['author']:<30} "
               f"gradeover {s['gradeover']:>3}/{maxima['submission']:g}")
     for a in plan["assessments"]:
-        print(f"  assessment {a['assessmentid']:>6} {a['reviewer']:<30} "
+        print(f"  avaliação {a['assessmentid']:>6} {a['reviewer']:<30} "
               f"gradinggradeover {a['gradinggradeover']:>3}/{maxima['assessment']:g}")
     if args.dry_run:
-        print("dry run: nothing was written")
+        print("simulação: nada foi escrito")
         return
 
     failed = 0
@@ -1041,18 +1041,18 @@ def cmd_publish(m, args):
                       feedbackformat=1,
                       published=int(bool(live_subs[s["submissionid"]].get("published"))),
                       gradeover=str(s["gradeover"]))
-        failed += _report_write(f"submission {s['submissionid']}", result)
+        failed += _report_write(f"submissão {s['submissionid']}", result)
     for a in plan["assessments"]:
         # weight is always written, so the current one is passed back.
         result = m.ws("mod_workshop_evaluate_assessment",
                       assessmentid=a["assessmentid"], feedbacktext=a["feedback"],
                       feedbackformat=1, weight=a["weight"],
                       gradinggradeover=str(a["gradinggradeover"]))
-        failed += _report_write(f"assessment {a['assessmentid']}", result)
-    print(f"{len(plan['submissions']) + len(plan['assessments']) - failed} written, "
-          f"{failed} failed. Check them with `verify`, then run 'Calculate "
-          f"submission grades' and 'Calculate assessment grades' in the "
-          f"workshop: Moodle only aggregates the overrides then.")
+        failed += _report_write(f"avaliação {a['assessmentid']}", result)
+    print(f"{len(plan['submissions']) + len(plan['assessments']) - failed} escritas, "
+          f"{failed} falhadas. Confirme-as com `verify` e depois calcule no "
+          f"workshop as notas das submissões e as notas das avaliações: só "
+          f"então o Moodle junta as notas substituídas.")
 
 
 def _live_assessments(m, plan):
@@ -1077,10 +1077,10 @@ def _only(plan, who):
     found = [uid for uid, (name, number) in people.items()
              if needle == (number or "").casefold() or needle in name.casefold()]
     if len(found) != 1:
-        names = ", ".join(people[u][0] for u in found) or "nobody"
-        raise MoodleError(f"--only {who!r} must match one student, matched {names}")
+        names = ", ".join(people[u][0] for u in found) or "ninguém"
+        raise MoodleError(f"--only {who!r} tem de corresponder a um só aluno; corresponde a: {names}")
     uid = found[0]
-    print(f"only {people[uid][0]} ({people[uid][1]})")
+    print(f"só {people[uid][0]} ({people[uid][1]})")
     return {**plan,
             "submissions": [s for s in plan["submissions"] if s["authorid"] == uid],
             "assessments": [a for a in plan["assessments"] if a["reviewerid"] == uid]}
@@ -1089,7 +1089,7 @@ def _only(plan, who):
 def _report_write(what, result):
     if result.get("status"):
         return 0
-    print(f"error: {what}: {result.get('warnings')}", file=sys.stderr)
+    print(f"erro: {what}: {result.get('warnings')}", file=sys.stderr)
     return 1
 
 
@@ -1107,8 +1107,8 @@ def cmd_verify(m, args):
         over = got.get("gradeover")
         if (over is None or abs(over - 100 * s["gradeover"] / maxsub) > 0.01
                 or not got.get("feedbackauthor")):
-            wrong.append(f"submission {s['submissionid']} ({s['author']}): "
-                         f"expected {s['gradeover']}/{maxsub:g}, Moodle has "
+            wrong.append(f"submissão {s['submissionid']} ({s['author']}): "
+                         f"esperado {s['gradeover']}/{maxsub:g}, o Moodle tem "
                          f"{over if over is None else f'{over * maxsub / 100:g}'}")
     live = _live_assessments(m, plan)
     for a in plan["assessments"]:
@@ -1116,15 +1116,15 @@ def cmd_verify(m, args):
         over = now.get("gradinggradeover")
         if (over is None or abs(over - 100 * a["gradinggradeover"] / maxrev) > 0.01
                 or not now.get("feedbackreviewer")):
-            wrong.append(f"assessment {a['assessmentid']} ({a['reviewer']}): "
-                         f"expected {a['gradinggradeover']}/{maxrev:g}, Moodle has "
+            wrong.append(f"avaliação {a['assessmentid']} ({a['reviewer']}): "
+                         f"esperado {a['gradinggradeover']}/{maxrev:g}, o Moodle tem "
                          f"{over if over is None else f'{over * maxrev / 100:g}'}")
     for w in wrong:
-        print(f"mismatch: {w}", file=sys.stderr)
-    print(f"{len(plan['submissions'])} submissions and {len(plan['assessments'])} "
-          f"assessments checked, {len(wrong)} mismatch(es)")
+        print(f"diferença: {w}", file=sys.stderr)
+    print(f"{len(plan['submissions'])} submissões e {len(plan['assessments'])} "
+          f"avaliações verificadas, {len(wrong)} diferença(s)")
     if wrong:
-        raise MoodleError("Moodle does not match the plan")
+        raise MoodleError("o Moodle não corresponde ao plano")
 
 
 # What the submission CSV says for a student who submitted nothing.
@@ -1202,7 +1202,7 @@ def cmd_csv(args):
         out = csv.writer(f)
         out.writerow(FINAL_HEADER)
         out.writerows(rows)
-    print(f"{len(rows)} students -> {final}")
+    print(f"{len(rows)} alunos -> {final}")
     for name, (column, grades) in tables.items():
         with open(path.parent / name, "w", newline="", encoding="utf-8") as f:
             out = csv.writer(f)
@@ -1210,10 +1210,10 @@ def cmd_csv(args):
             for number in sorted(grades):
                 grade = grades[number]
                 out.writerow([number, grade if grade == ABSENT else f"{grade:.2f}"])
-        print(f"{len(grades)} students -> {path.parent / name}")
+        print(f"{len(grades)} alunos -> {path.parent / name}")
     if plan["skipped"]:
-        print(f"warning: {len(plan['skipped'])} skipped submission(s) have no "
-              f"submission or final grade in the CSVs: "
+        print(f"aviso: {len(plan['skipped'])} submissão(ões) ignorada(s) sem "
+              f"nota da submissão nem nota final nos CSV: "
               f"{', '.join(s['author'] for s in plan['skipped'])}", file=sys.stderr)
 
 
@@ -1221,20 +1221,20 @@ def cmd_csv(args):
 
 def _knob_args(p, default_text):
     p.add_argument("--strictness", type=float,
-                   help="review grade = 100 - strictness x weighted mean "
-                        f"per-criterion error, floored at 0 ({default_text}2)")
+                   help="nota da avaliação = 100 - strictness x média ponderada "
+                        f"do erro por critério, no mínimo 0 ({default_text}2)")
     p.add_argument("--reference-weight", type=float,
-                   help="weight of the reference review in the submission grade, "
-                        f"a student's being 1 ({default_text}4)")
+                   help="peso da correção de referência na nota da submissão, "
+                        f"sendo 1 o de um aluno ({default_text}4)")
 
 
 def _grading_args(p):
-    p.add_argument("export", help="path to a workshop.json written by export")
-    _knob_args(p, "to try a value; default: the teacher's decision, else ")
+    p.add_argument("export", help="caminho de um workshop.json escrito pelo export")
+    _knob_args(p, "para experimentar um valor; por omissão: a decisão do docente, ou ")
     p.add_argument("--comparison", type=float, choices=results.COMPARISON_LEVELS,
-                   help="Moodle's comparison of assessments level, 1 (very "
-                        "strict) to 9 (very lax) (default: inferred from the "
-                        "grading grades Moodle stored)")
+                   help="nível de comparação das avaliações do Moodle, de 1 (muito "
+                        "exigente) a 9 (muito tolerante) (por omissão: deduzido das "
+                        "notas das avaliações guardadas no Moodle)")
 
 
 def main():
@@ -1249,83 +1249,83 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("login", help="get a Moodle token and save it, signing "
-                                     "in from a page in your browser")
-    p.add_argument("--url", help=f"Moodle address (default: {DEFAULT_URL})")
+    p = sub.add_parser("login", help="obter um token do Moodle e guardá-lo, "
+                                     "entrando numa página no browser")
+    p.add_argument("--url", help=f"endereço do Moodle (por omissão: {DEFAULT_URL})")
     p.add_argument("--no-browser", action="store_true",
-                   help="print the sign-in page's address instead of opening it")
+                   help="mostrar o endereço da página de entrada em vez de a abrir")
     p.add_argument("--terminal", action="store_true",
-                   help="ask for username and password in this terminal "
-                        "instead (run it in your own terminal)")
+                   help="pedir o utilizador e a palavra-passe neste terminal "
+                        "(corra-o no seu próprio terminal)")
     p.add_argument("--token", action="store_true",
-                   help="paste an existing token in this terminal instead of "
-                        "signing in")
+                   help="colar neste terminal um token que já tem, em vez de "
+                        "entrar com a palavra-passe")
 
-    sub.add_parser("list", help="show every workshop in your courses")
+    sub.add_parser("list", help="mostrar todos os workshops das suas unidades curriculares")
 
-    p = sub.add_parser("export", help="download submissions, peer assessments and files")
-    p.add_argument("workshopid", type=int, help="the wid column of `list`")
+    p = sub.add_parser("export", help="transferir submissões, avaliações dos colegas e ficheiros")
+    p.add_argument("workshopid", type=int, help="a coluna wid do `list`")
     p.add_argument("--out")
     p.add_argument("--no-files", action="store_true")
 
-    p = sub.add_parser("prepare", help="lay out rubric, files and queues for "
-                                       "the grading agents (offline)")
-    p.add_argument("export", help="path to a workshop.json written by export")
+    p = sub.add_parser("prepare", help="preparar a rubrica, os ficheiros e as filas "
+                                       "para os agentes que corrigem (offline)")
+    p.add_argument("export", help="caminho de um workshop.json escrito pelo export")
 
-    p = sub.add_parser("confirm", help="count a low-confidence reference review the "
-                                       "teacher has checked (offline)")
-    p.add_argument("export", help="path to a workshop.json written by export")
-    p.add_argument("student", help="the author's student number, part of their "
-                                   "name, or the submission id")
+    p = sub.add_parser("confirm", help="contar uma correção de referência de baixa "
+                                       "confiança que o docente verificou (offline)")
+    p.add_argument("export", help="caminho de um workshop.json escrito pelo export")
+    p.add_argument("student", help="o número de aluno do autor, parte do nome, "
+                                   "ou o id da submissão")
 
-    formula = sub.add_parser("formula", help="explain how the final grade will "
-                                             "be computed, for the teacher to "
-                                             "confirm (offline)")
+    formula = sub.add_parser("formula", help="explicar como a nota final vai ser "
+                                             "calculada, para o docente confirmar "
+                                             "(offline)")
     _grading_args(formula)
 
-    p = sub.add_parser("decide", help="record the teacher's decisions (offline)")
-    p.add_argument("export", help="path to a workshop.json written by export")
+    p = sub.add_parser("decide", help="registar as decisões do docente (offline)")
+    p.add_argument("export", help="caminho de um workshop.json escrito pelo export")
     p.add_argument("--formula-ok", action="store_true",
-                   help="the teacher agrees with the formula `formula` printed, "
-                        "for the workshop's current maxima")
+                   help="o docente concorda com a fórmula mostrada pelo `formula`, "
+                        "para os máximos atuais do workshop")
     p.add_argument("--missed", choices=results.MISSED_RULES,
-                   help="what an allocated assessment left undone costs: "
-                        "'final', the whole activity (final 0), or 'review', "
-                        "only its own 0 in the review grade (default: final)")
-    p.add_argument("--bonus", type=int, metavar="POINTS",
-                   help="most points a peer assessment's review score can gain "
-                        "for its comments; 0 for no bonus")
-    _knob_args(p, "default: ")
+                   help="o que custa uma avaliação atribuída e por fazer: "
+                        "'final', a atividade inteira (nota final 0), ou 'review', "
+                        "só o seu próprio 0 na nota da avaliação (por omissão: final)")
+    p.add_argument("--bonus", type=int, metavar="PONTOS",
+                   help="máximo de pontos que uma avaliação pode ganhar na sua "
+                        "nota pelos comentários; 0 para nenhum bónus")
+    _knob_args(p, "por omissão: ")
 
-    report = sub.add_parser("report", help="write results-workshop-<name>.md "
+    report = sub.add_parser("report", help="escrever results-workshop-<nome>.md "
                                            "(offline)")
-    plan = sub.add_parser("plan", help="write publish.json, the overrides and "
-                                       "feedback to send to Moodle (offline)")
+    plan = sub.add_parser("plan", help="escrever publish.json, as notas substituídas "
+                                       "e o feedback a enviar para o Moodle (offline)")
     for p in (report, plan):
         _grading_args(p)
     report.add_argument("--gap", type=float, default=15,
-                        help="highlight peer grades this many points or more "
-                             "away from the reference review's (default: 15)")
-    report.add_argument("--out", help="default: next to the export")
-    plan.add_argument("--out", help="default: publish.json next to the export")
+                        help="destacar as notas dos colegas que se afastam este número "
+                             "de pontos ou mais da correção de referência (por omissão: 15)")
+    report.add_argument("--out", help="por omissão: junto da exportação")
+    plan.add_argument("--out", help="por omissão: publish.json junto da exportação")
 
-    for name, text in (("publish", "write a publish.json's overrides and "
-                                   "feedback to Moodle"),
-                       ("verify", "check that Moodle holds what a publish.json "
-                                  "planned")):
+    for name, text in (("publish", "escrever no Moodle as notas substituídas e o "
+                                   "feedback de um publish.json"),
+                       ("verify", "confirmar que o Moodle tem o que um publish.json "
+                                  "planeou")):
         p = sub.add_parser(name, help=text)
-        p.add_argument("plan", help="path to a publish.json written by plan")
-        p.add_argument("--only", metavar="STUDENT",
-                       help="only what sets this student's grade (a student "
-                            "number or part of a name)")
+        p.add_argument("plan", help="caminho de um publish.json escrito pelo plan")
+        p.add_argument("--only", metavar="ALUNO",
+                       help="só o que define a nota deste aluno (um número de "
+                            "aluno ou parte do nome)")
         if name == "publish":
             p.add_argument("--dry-run", action="store_true")
 
-    p = sub.add_parser("csv", help="write submission and review grades as CSV "
-                                   "(offline)")
-    p.add_argument("plan", help="path to a publish.json written by plan")
+    p = sub.add_parser("csv", help="escrever as notas das submissões e das avaliações "
+                                   "em CSV (offline)")
+    p.add_argument("plan", help="caminho de um publish.json escrito pelo plan")
     p.add_argument("--scale", type=float, default=20,
-                   help="grade scale of the CSVs (default: 20)")
+                   help="escala das notas nos CSV (por omissão: 20)")
 
     args = parser.parse_args()
     try:
@@ -1340,7 +1340,7 @@ def main():
         {"list": cmd_list, "export": cmd_export, "publish": cmd_publish,
          "verify": cmd_verify}[args.cmd](m, args)
     except MoodleError as error:
-        print(f"error: {error}", file=sys.stderr)
+        print(f"erro: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         return 130

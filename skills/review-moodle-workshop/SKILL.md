@@ -52,7 +52,8 @@ Moodle, which the teacher confirms in step 1.
   only for the files and for the agents' prompts. Never give
   `students.json` to a grader: graders do not need to know whose work it is.
 - **Absent is not 0.** A student who submitted nothing (no file, no text)
-  is absent: the report, the plan and the CSV say "absent", nothing is
+  is absent: the report says "ausente", the plan lists them under `absent`
+  and the CSVs mark them as absent, nothing is
   published for that submission, and the teacher decides what an absence
   means. An undone assessment of an empty submission costs the reviewer
   nothing.
@@ -63,7 +64,7 @@ Run `W list`. If it says there is no token or the token is invalid, run
 `W login` yourself, following `references/setup.md`: it opens a sign-in page
 in the teacher's browser and waits up to 10 minutes, so run it in the
 background if you can. Tell the teacher to sign in on that page, never in
-the chat. When it prints "Signed in as ...", run `W list` again.
+the chat. When it prints "Entrou como ...", run `W list` again.
 
 ## 1. Pick the workshop and check it is ready
 

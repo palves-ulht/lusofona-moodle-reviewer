@@ -19,7 +19,9 @@ CONFIG = _CONFIG_HOME / "lusofona-moodle-reviewer" / "config.json"
 # Where versions before 1.1, named deisi-moodle-reviewer, kept it.
 OLD_CONFIG = _CONFIG_HOME / "deisi-moodle-reviewer" / "config.json"
 
-PHASES = {10: "setup", 20: "submission", 30: "assessment", 40: "evaluation", 50: "closed"}
+# Display names, in the words of the Portuguese Moodle phases.
+PHASES = {10: "configuração", 20: "submissão", 30: "avaliação", 40: "avaliação final",
+          50: "fechado"}
 PHASE_EVALUATION = 40
 
 
@@ -64,7 +66,7 @@ def fetch_token(base, username, password):
     with urllib.request.urlopen(req, timeout=60) as response:
         result = json.load(response)
     if "token" not in result:
-        raise MoodleError(f"Moodle refused the login: {result.get('error') or result}",
+        raise MoodleError(f"o Moodle recusou o login: {result.get('error') or result}",
                           result.get("errorcode"))
     return result["token"]
 
@@ -92,7 +94,7 @@ class Moodle:
                      or DEFAULT_URL).rstrip("/")
         self.token = token or os.environ.get("MOODLE_TOKEN") or config.get("token")
         if not self.token:
-            raise MoodleError("no Moodle token yet: run `workshop.py login` first")
+            raise MoodleError("ainda não há token do Moodle: corra primeiro `workshop.py login`")
         self._userid = None
 
     def ws(self, function, **params):
@@ -107,8 +109,8 @@ class Moodle:
             result = json.load(response)
         if isinstance(result, dict) and "exception" in result:
             if result.get("errorcode") == "invalidtoken":
-                raise MoodleError("the Moodle token is invalid or was revoked: "
-                                  "run `workshop.py login` again", "invalidtoken")
+                raise MoodleError("o token do Moodle é inválido ou foi revogado: "
+                                  "corra de novo `workshop.py login`", "invalidtoken")
             raise MoodleError(f"{function}: {result.get('errorcode')}: {result.get('message')}",
                               result.get("errorcode"))
         return result

@@ -35,6 +35,8 @@ from moodle import MoodleError, assessment_grade, strip_html, submission_is_empt
 REVIEWS = "reference-reviews"
 
 CONFIDENCE = ("high", "medium", "low")
+# How the report names them; the files keep the English values.
+CONFIDENCE_PT = {"high": "alta", "medium": "média", "low": "baixa"}
 
 
 # ------------------------------------------------------------------ loading
@@ -43,9 +45,9 @@ def _read_json(path):
     try:
         value = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as error:
-        raise MoodleError(f"{Path(path).name}: not valid JSON ({error})")
+        raise MoodleError(f"{Path(path).name}: JSON inválido ({error})")
     if not isinstance(value, dict):
-        raise MoodleError(f"{Path(path).name}: expected a JSON object")
+        raise MoodleError(f"{Path(path).name}: esperava-se um objeto JSON")
     return value
 
 
@@ -58,8 +60,8 @@ def _id_matches(value, path, key):
     except (TypeError, ValueError):
         same = False
     if not same:
-        raise MoodleError(f"{Path(path).name}: {key} must be {Path(path).stem}, "
-                          f"not {value.get(key)!r}")
+        raise MoodleError(f"{Path(path).name}: {key} tem de ser {Path(path).stem}, "
+                          f"não {value.get(key)!r}")
 
 
 def read_reference_review(path, dims):
@@ -71,18 +73,18 @@ def read_reference_review(path, dims):
     _id_matches(review, path, "submissionid")
     grades, comments = review.get("grades"), review.get("comments")
     if not isinstance(grades, list) or len(grades) != len(dims):
-        raise MoodleError(f"{where} expected {len(dims)} grades")
+        raise MoodleError(f"{where} esperavam-se {len(dims)} notas (grades)")
     if not isinstance(comments, list) or len(comments) != len(dims):
-        raise MoodleError(f"{where} expected {len(dims)} comments")
+        raise MoodleError(f"{where} esperavam-se {len(dims)} comentários (comments)")
     for g, c, d in zip(grades, comments, dims):
         if (isinstance(g, bool) or not isinstance(g, (int, float))
                 or not 0 <= g <= d["max"]):
-            raise MoodleError(f"{where} criterion {d['idx'] + 1}: grade {g!r} "
-                              f"outside 0..{d['max']:g}")
+            raise MoodleError(f"{where} critério {d['idx'] + 1}: nota {g!r} "
+                              f"fora de 0..{d['max']:g}")
         if not isinstance(c, str) or not c.strip():
-            raise MoodleError(f"{where} criterion {d['idx'] + 1}: comment is empty")
+            raise MoodleError(f"{where} critério {d['idx'] + 1}: comentário vazio")
     if review.get("confidence") not in CONFIDENCE:
-        raise MoodleError(f"{where} confidence must be one of {CONFIDENCE}")
+        raise MoodleError(f"{where} confidence tem de ser um de {CONFIDENCE}")
     review["grade"] = assessment_grade(grades, dims)
     return review
 
@@ -127,10 +129,10 @@ def split(data):
     maxsub, maxrev = maxima(data)
     total = maxsub + maxrev
     if total <= 0:
-        raise MoodleError("the workshop's maximum grades are both 0: set "
-                          "'Nota máxima do trabalho' and 'Nota máxima da "
-                          "avaliação' in Configurações > Configurações de "
-                          "avaliação, then export again")
+        raise MoodleError("as notas máximas do workshop são ambas 0: defina "
+                          "a 'Nota máxima do trabalho' e a 'Nota máxima da "
+                          "avaliação' em Configurações > Configurações de "
+                          "avaliação e exporte de novo")
     return 100 * maxsub / total, 100 * maxrev / total
 
 
@@ -142,38 +144,40 @@ def formula(data, strictness, reference_weight, comparison, bonus_max, missed_ru
     wsub, wrev = split(data)
     if comparison is None:
         level = infer_comparison(data)[0]
-        comparison_text = (f"level {level}, inferred from the grades Moodle "
-                           f"stored" if level is not None else
-                           f"level {DEFAULT_COMPARISON}, Moodle's default, "
-                           f"until Moodle has calculated grades")
+        comparison_text = (f"nível {level}, deduzido das notas que o Moodle "
+                           f"guardou" if level is not None else
+                           f"nível {DEFAULT_COMPARISON}, o valor por omissão do "
+                           f"Moodle, até o Moodle calcular as notas")
     else:
-        comparison_text = f"level {comparison:g}"
-    bonus = ("not decided yet (the skill proposes up to 10)" if bonus_max is None
-             else f"up to {bonus_max} points" if bonus_max else "none")
-    missed = ("the whole activity: 0 in the final grade"
+        comparison_text = f"nível {comparison:g}"
+    bonus = ("ainda por decidir (a skill propõe até 10)" if bonus_max is None
+             else f"até {bonus_max} pontos" if bonus_max else "nenhum")
+    missed = ("a atividade inteira: 0 na nota final"
               if missed_rule == "final" else
-              "only that assessment: 0 in it, counted in the review grade")
+              "só essa avaliação: 0 nela, que conta para a nota da avaliação")
     return "\n".join([
-        f"Workshop settings (Moodle, Configurações > Configurações de "
+        f"Definições do workshop (Moodle, Configurações > Configurações de "
         f"avaliação): 'Nota máxima do trabalho' {maxsub:g}, 'Nota máxima da "
-        f"avaliação' {maxrev:g}, grading "
-        f"strategy {data['settings'].get('strategy', '?')}.",
-        f"Final grade in Moodle's gradebook: submission + assessment, out of "
-        f"{maxsub + maxrev:g}, so {wsub:g}% submission and {wrev:g}% reviews.",
-        f"- Submission grade (out of {maxsub:g}): the weighted mean of the "
-        f"peer assessments filled in, as Moodle computes it, with the reference "
-        f"review added weighing {reference_weight:g}x a student's.",
-        f"- Assessment grade (out of {maxrev:g}): the mean over the student's "
-        f"peer assessments of a score in percent, 100 minus {strictness:g} x "
-        f"the weighted mean per-criterion error against the reference review, "
-        f"floored at 0, plus the comment bonus, capped at 100. Moodle's own "
-        f"compares each assessment with the best one ({comparison_text}).",
-        f"- Comment bonus: {bonus}.",
-        f"- An allocated assessment left undone costs {missed} (Moodle "
-        f"ignores it).",
-        "- A student who submitted nothing is absent: no submission grade, "
-        "not 0.",
-        "- Grades are written to Moodle as overrides, in whole points.",
+        f"avaliação' {maxrev:g}, estratégia de avaliação "
+        f"{data['settings'].get('strategy', '?')}.",
+        f"Nota final na pauta do Moodle: submissão + avaliação, em "
+        f"{maxsub + maxrev:g}, ou seja {wsub:g}% submissão e {wrev:g}% avaliações.",
+        f"- Nota da submissão (em {maxsub:g}): a média ponderada das "
+        f"avaliações dos colegas preenchidas, como o Moodle a calcula, com a "
+        f"correção de referência a contar {reference_weight:g} vezes a de um aluno.",
+        f"- Nota da avaliação (em {maxrev:g}): a média, sobre as avaliações "
+        f"que o aluno fez, de uma pontuação em percentagem: 100 menos "
+        f"{strictness:g} x o erro médio ponderado por critério face à correção "
+        f"de referência, no mínimo 0, mais o bónus dos comentários, no máximo "
+        f"100. O método do próprio Moodle compara cada avaliação com a melhor "
+        f"({comparison_text}).",
+        f"- Bónus dos comentários: {bonus}.",
+        f"- Uma avaliação atribuída e não feita custa {missed} (o Moodle "
+        f"ignora-a).",
+        "- Um aluno que não submeteu nada está ausente: fica sem nota da "
+        "submissão, não com 0.",
+        "- As notas são escritas no Moodle como substituições (overrides), em "
+        "pontos inteiros.",
     ])
 
 
@@ -185,10 +189,10 @@ def read_bonus(path, maximum):
     value = judgement.get("bonus")
     if (not isinstance(value, int) or isinstance(value, bool)
             or not 0 <= value <= maximum):
-        raise MoodleError(f"{where} bonus must be a whole number from 0 "
-                          f"to {maximum}")
+        raise MoodleError(f"{where} o bónus (bonus) tem de ser um número inteiro "
+                          f"de 0 a {maximum}")
     if not str(judgement.get("reason") or "").strip():
-        raise MoodleError(f"{where} reason is missing")
+        raise MoodleError(f"{where} falta a justificação (reason)")
     return judgement
 
 
@@ -319,7 +323,7 @@ def analyse(data, references, strictness, reference_weight, comparison, bonus=No
         user = user or {}
         return students.setdefault(userid, {
             "userid": userid,
-            "name": user.get("fullname") or f"user {userid}",
+            "name": user.get("fullname") or f"utilizador {userid}",
             "number": user.get("idnumber") or "",
             "submission": None, "combined_submission": None, "reviews": [],
             # Until a submission with content turns up: someone who only
@@ -426,20 +430,22 @@ def _num(value, digits=0):
 def render(data, references, strictness, gap, reference_weight, comparison=None,
            bonus=None, bonus_max=0, missed_rule=DEFAULT_MISSED):
     level, matched, stored = infer_comparison(data)
-    bonus_text = (f"plus a bonus of up to {bonus_max} per assessment for "
-                  f"comments judged specific, useful and correct against the "
-                  f"submission, capped at 100" if bonus_max else
-                  "with no bonus for comments (the teacher chose none)")
+    bonus_text = (f"mais um bónus de até {bonus_max} por avaliação para "
+                  f"comentários considerados específicos, úteis e corretos face "
+                  f"à submissão, no máximo 100" if bonus_max else
+                  "sem bónus pelos comentários (o docente não quis bónus)")
     if comparison is not None:
-        comparison_note = f"comparison level {comparison:g}, as given"
+        comparison_note = f"nível de comparação {comparison:g}, indicado"
     elif level is not None:
         comparison = level
-        comparison_note = (f"comparison level {level}, inferred: it reproduces "
-                           f"{matched} of the {stored} grading grades Moodle stored")
+        comparison_note = (f"nível de comparação {level}, deduzido: reproduz "
+                           f"{matched} das {stored} notas das avaliações que o "
+                           f"Moodle guardou")
     else:
         comparison = DEFAULT_COMPARISON
-        comparison_note = (f"comparison level {comparison}, Moodle's default: "
-                           f"Moodle has no grading grades yet to infer it from")
+        comparison_note = (f"nível de comparação {comparison}, o valor por "
+                           f"omissão do Moodle: o Moodle ainda não tem notas das "
+                           f"avaliações de onde o deduzir")
     submissions, students = analyse(data, references, strictness, reference_weight,
                                     comparison, bonus)
     dims = data["dimensions"]
@@ -454,56 +460,58 @@ def render(data, references, strictness, gap, reference_weight, comparison=None,
 
     out = [f"# {data['name']}", "",
            f"{data['course']} · workshop {data['workshopid']} · {today}", "",
-           "Peer assessments checked against an independent reference review, "
-           "written by an AI agent that graded every submission against the "
-           "rubric without seeing the peer assessments.", "",
-           f"- {len(submissions)} submissions, {graded} with a reference review"
-           + (f", {len(low)} with low confidence (excluded from review grades)" if low else "")
-           + (f"; {len(absent)} student(s) absent (submitted nothing)" if absent else ""),
-           f"- **Bold** peer grade: {gap:g}+ points away from the reference.",
-           f"- Submission grade (Moodle + reference): the weighted mean of the "
-           f"peer assessments filled in, as Moodle computes it, with the "
-           f"reference review added weighing {reference_weight:g}x a student's.",
-           f"- Review grade (reference): 100 minus {strictness:g} x the weighted "
-           f"mean per-criterion error against the reference, floored at 0, "
-           f"{bonus_text}. When the reference review of every submission they assessed "
-           f"is low confidence, the Moodle + reference grade is used instead (`*`).",
-           f"- Review grade (Moodle + reference), for comparison: Moodle's own "
-           f"method, comparison with the best assessment, recomputed with the "
-           f"reference review added to every submission as one more assessment "
-           f"weighing {reference_weight:g}x a student's ({comparison_note}). "
-           f"Low-confidence reference reviews are left out.",
-           "- In both, an allocated assessment never filled in counts as 0, "
-           "unless the submission was empty. Moodle instead ignores it.",
-           "- Absent: the student submitted nothing (no file, no text). An "
-           "absence is not a 0: their submission and final grades are left "
-           "for the teacher to decide.",
-           f"- Current final: Moodle as it stands, out of {maxsub + maxrev:g}: "
-           f"up to {maxsub:g} for the submission and {maxrev:g} for the "
-           f"review (Moodle's own grading grade), the workshop's 'Nota máxima "
-           f"do trabalho' and 'Nota máxima da avaliação'. `-`: the student is not "
-           f"in Moodle's grades report (e.g. suspended enrolment).",
-           f"- Proposed final, out of 100: {wsub:g}% submission grade (Moodle "
-           f"+ reference) + {wrev:g}% review grade (reference). "
-           + ("A student who left any of their allocated assessments undone "
-              "gets 0" if missed_rule == "final" else
-              "An assessment left undone costs only its own 0 in the review grade")
-           + "; an absent student gets none.", ""]
+           "Avaliações dos colegas comparadas com uma correção de referência "
+           "independente, feita por um agente de IA que corrigiu cada submissão "
+           "segundo a rubrica sem ver as avaliações dos colegas.", "",
+           f"- {len(submissions)} submissões, {graded} com correção de referência"
+           + (f", {len(low)} com confiança baixa (fora das notas das avaliações)" if low else "")
+           + (f"; {len(absent)} aluno(s) ausente(s) (não submeteram nada)" if absent else ""),
+           f"- Nota dos colegas a **negrito**: a {gap:g} ou mais pontos da referência.",
+           f"- Nota da submissão (Moodle + referência): a média ponderada das "
+           f"avaliações dos colegas preenchidas, como o Moodle a calcula, com a "
+           f"correção de referência a contar {reference_weight:g} vezes a de um aluno.",
+           f"- Nota da avaliação (referência): 100 menos {strictness:g} x o erro "
+           f"médio ponderado por critério face à referência, no mínimo 0, "
+           f"{bonus_text}. Quando a correção de referência de todas as submissões "
+           f"que o aluno avaliou tem confiança baixa, usa-se a nota Moodle + "
+           f"referência (`*`).",
+           f"- Nota da avaliação (Moodle + referência), para comparação: o método "
+           f"do próprio Moodle, comparação com a melhor avaliação, recalculado "
+           f"com a correção de referência acrescentada a cada submissão como mais "
+           f"uma avaliação, a contar {reference_weight:g} vezes a de um aluno "
+           f"({comparison_note}). As correções de referência com confiança baixa "
+           f"ficam de fora.",
+           "- Em ambas, uma avaliação atribuída e nunca preenchida conta 0, "
+           "exceto se a submissão estava vazia. O Moodle, pelo contrário, ignora-a.",
+           "- Ausente: o aluno não submeteu nada (nenhum ficheiro, nenhum texto). "
+           "Uma ausência não é um 0: as notas da submissão e final ficam para o "
+           "docente decidir.",
+           f"- Nota final atual: o Moodle tal como está, em {maxsub + maxrev:g}: "
+           f"até {maxsub:g} pela submissão e {maxrev:g} pela avaliação (a nota "
+           f"da avaliação do próprio Moodle), a 'Nota máxima do trabalho' e a "
+           f"'Nota máxima da avaliação' do workshop. `-`: o aluno não está no "
+           f"relatório de notas do Moodle (por exemplo, inscrição suspensa).",
+           f"- Nota final proposta, em 100: {wsub:g}% nota da submissão (Moodle "
+           f"+ referência) + {wrev:g}% nota da avaliação (referência). "
+           + ("Um aluno que deixou por fazer alguma das avaliações que lhe foram "
+              "atribuídas fica com 0" if missed_rule == "final" else
+              "Uma avaliação por fazer custa apenas o seu próprio 0 na nota da avaliação")
+           + "; um aluno ausente fica sem nota.", ""]
 
     # Submissions
-    out += ["## Submissions", "",
-            "| Student | Number | Peer assessments | Peer mean | Reference | Diff "
-            "| Moodle + reference |",
+    out += ["## Submissões", "",
+            "| Aluno | Número | Avaliações dos colegas | Média dos colegas | Referência | Dif. "
+            "| Moodle + referência |",
             "|---|---|---|---:|---:|---:|---:|"]
     for s in sorted(submissions, key=lambda s: s["author"]["name"]):
         parts = []
         for row in s["rows"]:
             a = row["assessment"]
-            name = (a.get("reviewer") or {}).get("fullname") or f"user {a['reviewerid']}"
+            name = (a.get("reviewer") or {}).get("fullname") or f"utilizador {a['reviewerid']}"
             if row["teacher"]:
-                name += " (teacher)"
+                name += " (docente)"
             if not row["filled"]:
-                parts.append(f"{name}: not done")
+                parts.append(f"{name}: por fazer")
                 continue
             grade = f"{a['grade']:.0f}"
             if row["gap"] is not None and abs(row["gap"]) >= gap:
@@ -513,26 +521,26 @@ def render(data, references, strictness, gap, reference_weight, comparison=None,
         ref = s["reference"]
         if s["absent"]:
             out.append(f"| {_cell(s['author']['name'])} | {_cell(s['author']['number'])} "
-                       f"| {_cell(' · '.join(parts) or 'none')} | {_num(peer)} "
-                       f"| absent | - | absent |")
+                       f"| {_cell(' · '.join(parts) or 'nenhuma')} | {_num(peer)} "
+                       f"| ausente | - | ausente |")
             continue
         reference_cell = "-" if ref is None else f"{ref['grade']:.0f}"
         if ref is not None and ref["confidence"] != "high":
-            reference_cell += f" ({ref['confidence']})"
+            reference_cell += f" ({CONFIDENCE_PT[ref['confidence']]})"
         diff = None if ref is None or peer is None else peer - ref["grade"]
         out.append(f"| {_cell(s['author']['name'])} | {_cell(s['author']['number'])} "
-                   f"| {_cell(' · '.join(parts) or 'none')} | {_num(peer)} "
+                   f"| {_cell(' · '.join(parts) or 'nenhuma')} | {_num(peer)} "
                    f"| {reference_cell} | {_num(diff) if diff is None else f'{diff:+.0f}'} "
                    f"| {_num(s['author']['combined_submission'])} |")
 
     # Reviewers
-    out += ["", "## Reviewers", "",
-            "Mean gap: average distance, in points out of 100, between the "
-            "student's assessments and the reference. Bonus: the bonus for comments "
-            "on each of their assessments, already included in the review "
-            "grade (reference).", "",
-            "| Student | Number | Done | Mean gap | Review grade (Moodle) "
-            "| Review grade (Moodle + reference) | Bonus | Review grade (reference) |",
+    out += ["", "## Avaliadores", "",
+            "Desvio médio: a distância média, em pontos de 100, entre as "
+            "avaliações do aluno e a referência. Bónus: o bónus pelos comentários "
+            "de cada uma das suas avaliações, já incluído na nota da avaliação "
+            "(referência).", "",
+            "| Aluno | Número | Feitas | Desvio médio | Nota da avaliação (Moodle) "
+            "| Nota da avaliação (Moodle + referência) | Bónus | Nota da avaliação (referência) |",
             "|---|---|---:|---:|---:|---:|---|---:|"]
     reviewers = [s for s in students.values() if s["reviews"]]
     for s in sorted(reviewers, key=lambda s: (s["review_grade"] is None,
@@ -549,11 +557,11 @@ def render(data, references, strictness, gap, reference_weight, comparison=None,
                    f"| {bonus_cell} | {_num(s['review_grade'])} |")
 
     # Final grades
-    out += ["", "## Final grades", "",
-            f"| Student | Number | Submission (Moodle) | Submission (Moodle + reference) "
-            f"| Review (Moodle) | Review (reference) "
-            f"| Current final ({maxsub:g}/{maxrev:g}) | Proposed final ({wsub:g}/{wrev:g}) "
-            f"| Change |",
+    out += ["", "## Notas finais", "",
+            f"| Aluno | Número | Submissão (Moodle) | Submissão (Moodle + referência) "
+            f"| Avaliação (Moodle) | Avaliação (referência) "
+            f"| Nota final atual ({maxsub:g}/{maxrev:g}) | Nota final proposta ({wsub:g}/{wrev:g}) "
+            f"| Diferença |",
             "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
     for s in sorted(students.values(), key=lambda s: s["name"]):
         if s["userid"] == data["me"]:
@@ -578,41 +586,42 @@ def render(data, references, strictness, gap, reference_weight, comparison=None,
         if s["absent"]:
             # Nothing submitted: an absence, which the teacher decides on.
             out.append(f"| {_cell(s['name'])} | {_cell(s['number'])} | {_num(sub_pct)} "
-                       f"| absent | {_num(mrev_pct)} | {review_cell} | {_num(now)} "
-                       f"| absent | - |")
+                       f"| ausente | {_num(mrev_pct)} | {review_cell} | {_num(now)} "
+                       f"| ausente | - |")
             continue
         if missed and missed_rule == "final":
             # Reviewing every allocated submission is part of the activity:
             # leaving any of them undone forfeits the whole grade.
             proposed = 0.0
-            proposed_cell = f"0 (missed {missed}/{len(s['reviews'])})"
+            proposed_cell = f"0 (não fez {missed}/{len(s['reviews'])})"
         out.append(f"| {_cell(s['name'])} | {_cell(s['number'])} | {_num(sub_pct)} "
                    f"| {_num(sub_combined)} "
                    f"| {_num(mrev_pct)} | {review_cell} | {_num(now)} "
                    f"| {proposed_cell} | {'-' if now is None else f'{proposed - now:+.0f}'} |")
 
     # Details
-    out += ["", "## Details per submission", "",
-            "Grades per criterion. The reference review's comment explains each "
-            "deduction.", ""]
+    out += ["", "## Detalhe por submissão", "",
+            "Notas por critério. O comentário da correção de referência explica "
+            "cada desconto.", ""]
     for s in sorted(submissions, key=lambda s: s["author"]["name"]):
         sub, ref = s["sub"], s["reference"]
-        out += [f"### {s['author']['name']} ({s['author']['number']}) - submission {sub['id']}", ""]
-        files = ", ".join(f["filename"] for f in sub.get("attachmentfiles") or []) or "no attachment"
-        out.append(f"File: {files}")
+        out += [f"### {s['author']['name']} ({s['author']['number']}) - submissão {sub['id']}", ""]
+        files = ", ".join(f["filename"] for f in sub.get("attachmentfiles") or []) or "sem anexo"
+        out.append(f"Ficheiro: {files}")
         if s["absent"]:
-            out += ["", "Absent: nothing was submitted.", ""]
+            out += ["", "Ausente: não foi submetido nada.", ""]
             continue
         if ref is None:
-            out += ["", "No reference review.", ""]
+            out += ["", "Sem correção de referência.", ""]
             continue
-        out += [f"Reference review: {ref['grade']:.0f} ({ref['confidence']} confidence). "
+        out += [f"Correção de referência: {ref['grade']:.0f} (confiança "
+                f"{CONFIDENCE_PT[ref['confidence']]}). "
                 f"{ref.get('summary', '')}".rstrip(), ""]
         filled = [r for r in s["rows"] if r["filled"]]
         heads = [(r["assessment"].get("reviewer") or {}).get("fullname")
-                 or f"user {r['assessment']['reviewerid']}" for r in filled]
-        out.append("| Criterion | Max | Reference | " + " | ".join(map(_cell, heads))
-                   + " | Reference reasoning |")
+                 or f"utilizador {r['assessment']['reviewerid']}" for r in filled]
+        out.append("| Critério | Máx. | Referência | " + " | ".join(map(_cell, heads))
+                   + " | Justificação da referência |")
         out.append("|---|---:|---:|" + "---:|" * len(heads) + "---|")
         for d in dims:
             i = d["idx"]
@@ -631,7 +640,7 @@ def render(data, references, strictness, gap, reference_weight, comparison=None,
         rewarded = [(name, r["bonus"]) for name, r in zip(heads, filled)
                     if r["bonus"] and r["bonus"]["bonus"]]
         if rewarded:
-            out += ["Bonus for comments:", ""]
+            out += ["Bónus pelos comentários:", ""]
             out += [f"- {name}: +{b['bonus']}. {b['reason']}" for name, b in rewarded]
             out.append("")
 
@@ -752,7 +761,7 @@ def publish_plan(data, references, strictness, reference_weight, comparison=None
                                     "author": author["name"],
                                     "authorid": author["userid"],
                                     "number": author["number"],
-                                    "reason": "no usable reference review"})
+                                    "reason": "sem correção de referência utilizável"})
             continue
         n_missed, allocated = missed(author["userid"])
         grade = author["combined_submission"]

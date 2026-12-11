@@ -1,23 +1,24 @@
 # Lusófona Moodle reviewer
 
-An agent skill for Lusófona teachers, of any department, who use **Moodle
-workshops** (the "Workshop" activity, with peer assessment) on the Lusófona
-Moodle. It works with Claude Code, Codex, GitHub Copilot, Gemini CLI and any
-other agent that reads [Agent Skills](https://agentskills.io).
+Uma skill de agente para docentes da Lusófona, de qualquer departamento, que
+usam **workshops do Moodle** (a atividade "Workshop", com avaliação por
+pares) no Moodle da Lusófona. Funciona com o Claude Code, o Codex, o GitHub
+Copilot, o Gemini CLI e qualquer outro agente que leia
+[Agent Skills](https://agentskills.io).
 
-| Skill | What it does |
+| Skill | O que faz |
 |---|---|
-| `review-moodle-workshop` | The agent grades every submission against the workshop's rubric without seeing the peers' grades (photos of diagrams or handwritten work, code, PDFs, online text), judges the quality of each peer's comments, compares every peer assessment with its own, and proposes submission and review grades. On your request, it publishes the grades and feedback in Portuguese to Moodle and exports them as CSV. |
+| `review-moodle-workshop` | O agente corrige cada submissão segundo a rubrica do workshop sem ver as notas dos colegas (fotografias de diagramas ou de trabalho manuscrito, código, PDFs, texto online), avalia a qualidade dos comentários de cada avaliador, compara cada avaliação dos colegas com a sua e propõe as notas das submissões e das avaliações. Quando lho pedir, publica as notas e o feedback em português no Moodle e exporta-os em CSV. |
 
-It stops for your decisions: how to read ambiguous criteria (asked one at a
-time, naming the students affected), which settings to use, and before
-anything is written to Moodle. Nothing is published until you ask, and it
-publishes one student first for you to check.
+Para sempre que há uma decisão sua a tomar: como ler critérios ambíguos
+(pergunta um de cada vez, indicando os alunos afetados), que definições
+usar, e antes de escrever o que quer que seja no Moodle. Nada é publicado sem
+o seu pedido, e publica primeiro um só aluno, para o confirmar.
 
-## Install
+## Instalação
 
-Pick one route per agent. The plugin routes update themselves; the others
-copy the files, and you update them by running the command again.
+Escolha uma via por agente. As vias por plugin atualizam-se sozinhas; as
+outras copiam os ficheiros, e atualiza-as correndo o comando de novo.
 
 <details>
 <summary><strong>Claude Code</strong></summary>
@@ -27,9 +28,9 @@ claude plugin marketplace add palves-ulht/lusofona-moodle-reviewer
 claude plugin install lusofona-moodle-reviewer@lusofona-moodle-reviewer
 ```
 
-Or, inside a session, `/plugin marketplace add palves-ulht/lusofona-moodle-reviewer`
-and `/plugin install lusofona-moodle-reviewer@lusofona-moodle-reviewer`.
-`/plugin update lusofona-moodle-reviewer` picks up later versions.
+Ou, numa sessão, `/plugin marketplace add palves-ulht/lusofona-moodle-reviewer`
+e `/plugin install lusofona-moodle-reviewer@lusofona-moodle-reviewer`.
+`/plugin update lusofona-moodle-reviewer` instala as versões seguintes.
 
 </details>
 
@@ -41,202 +42,203 @@ codex plugin marketplace add palves-ulht/lusofona-moodle-reviewer
 codex plugin add lusofona-moodle-reviewer@lusofona-moodle-reviewer
 ```
 
-Updates itself at startup.
+Atualiza-se sozinho ao arrancar.
 
 </details>
 
 <details>
-<summary><strong>GitHub Copilot</strong> (CLI and VS Code)</summary>
+<summary><strong>GitHub Copilot</strong> (CLI e VS Code)</summary>
 
 ```bash
 copilot plugin marketplace add palves-ulht/lusofona-moodle-reviewer
 copilot plugin install lusofona-moodle-reviewer@lusofona-moodle-reviewer
 ```
 
-In VS Code, run **Chat: Install Plugin From Source** and enter
+No VS Code, corra **Chat: Install Plugin From Source** e indique
 `https://github.com/palves-ulht/lusofona-moodle-reviewer`.
 
 </details>
 
 <details>
-<summary><strong>Gemini CLI</strong> (manual updates)</summary>
+<summary><strong>Gemini CLI</strong> (atualização manual)</summary>
 
 ```bash
 gemini skills install https://github.com/palves-ulht/lusofona-moodle-reviewer.git --path skills/review-moodle-workshop
 ```
 
-Run it again to update.
+Para atualizar, corra-o de novo.
 
 </details>
 
 <details>
-<summary><strong>Any other agent</strong> (Cursor, OpenCode, Windsurf, ...; manual updates)</summary>
+<summary><strong>Qualquer outro agente</strong> (Cursor, OpenCode, Windsurf, ...; atualização manual)</summary>
 
 ```bash
-npx skills@latest add palves-ulht/lusofona-moodle-reviewer -a <agent>
+npx skills@latest add palves-ulht/lusofona-moodle-reviewer -a <agente>
 ```
 
-`npx skills@latest update` updates it.
+`npx skills@latest update` atualiza-a.
 
 </details>
 
-Requires Python 3.9 or later (no packages to install). On Windows use `py`
-where the skill says `python3`. The agent's model must be able to look at
-images, since most submissions are photos.
+Precisa do Python 3.9 ou mais recente (sem pacotes a instalar). No Windows,
+use `py` onde a skill diz `python3`. O modelo do agente tem de conseguir ver
+imagens, porque a maior parte das submissões são fotografias.
 
-Photos are converted to JPEG, at most 2000 px, with whatever the computer
-has: `sips` on macOS (always there), otherwise Pillow or ImageMagick. On
-Windows and Linux without either, JPEG and PNG photos still work, but iPhone
-photos (HEIC) cannot be read and big photos are not shrunk. The skill then
-names the students affected and gives you the exact command to install
-Pillow for your Python, for example on Windows:
+As fotografias são convertidas para JPEG, com 2000 px no máximo, com o que
+o computador tiver: `sips` no macOS (existe sempre), ou então Pillow ou
+ImageMagick. No Windows e no Linux sem nenhum deles, as fotografias JPEG e
+PNG continuam a funcionar, mas as do iPhone (HEIC) não podem ser lidas e as
+grandes não são reduzidas. A skill indica então os alunos afetados e dá-lhe o
+comando exato para instalar o Pillow no seu Python, por exemplo no Windows:
 
 ```
 py -m pip install pillow pillow-heif
 ```
 
-Run it once, and the next `prepare` converts the photos it could not before.
+Basta corrê-lo uma vez, e o `prepare` seguinte converte as fotografias que
+antes não conseguiu.
 
-## First use: connect to Moodle
+## Primeira utilização: ligar ao Moodle
 
-Start your agent in a folder of your own for this work, for example a
-`moodle-reviews` folder in your home folder (`/Users/<you>/moodle-reviews`
-on macOS, `C:\Users\<you>\moodle-reviews` on Windows), and ask, in English
-or Portuguese:
+Abra o agente numa pasta sua para este trabalho, por exemplo uma pasta
+`moodle-reviews` na sua pasta pessoal (`/Users/<utilizador>/moodle-reviews`
+no macOS, `C:\Users\<utilizador>\moodle-reviews` no Windows), e peça, em
+português ou em inglês:
 
 ```
-review Moodle workshop
+corrige o workshop do Moodle
 ```
 
-The first time, the agent opens a **"Ligar ao Moodle"** page in your
-browser. Sign in there with the username and password you use on Moodle;
-the page tells you when you can close it. It gets a personal token from
-Moodle (the same kind the Moodle mobile app uses) and saves only the token,
-readable only by you, in `.config/lusofona-moodle-reviewer/config.json`
-under your home folder (on Windows,
-`C:\Users\<you>\.config\lusofona-moodle-reviewer\config.json`).
-The page runs on your own computer and sends your password straight to
-Moodle: it is never stored and never goes through the agent. Never paste the
-password or the token into the chat.
+Da primeira vez, o agente abre no browser uma página **"Ligar ao Moodle"**.
+Entre aí com o utilizador e a palavra-passe que usa no Moodle; a página diz-lhe
+quando a pode fechar. Obtém do Moodle um token pessoal (do mesmo tipo que a
+aplicação móvel do Moodle usa) e guarda apenas o token, legível só por si, em
+`.config/lusofona-moodle-reviewer/config.json` na sua pasta pessoal (no
+Windows, `C:\Users\<utilizador>\.config\lusofona-moodle-reviewer\config.json`).
+A página corre no seu próprio computador e envia a palavra-passe diretamente
+para o Moodle: nunca é guardada nem passa pelo agente. Nunca cole a
+palavra-passe nem o token no chat.
 
-If you sign in to Moodle only with your Microsoft account, you have no Moodle
-password: ask the Moodle administrators for a token for the "Moodle mobile
-web service" and paste it on the same page, under "Entra no Moodle só com a
-conta Microsoft?".
+Se entra no Moodle só com a conta Microsoft, não tem palavra-passe do Moodle:
+peça aos administradores do Moodle um token para o serviço "Moodle mobile web
+service" e cole-o na mesma página, em "Entra no Moodle só com a conta
+Microsoft?".
 
-The token acts as you, with your permissions. To revoke it:
+O token age em seu nome, com as suas permissões. Para o revogar:
 https://moodle.ensinolusofona.pt/user/managetoken.php
 
-## Using it
+## Utilização
 
-Ask in your own words, naming the workshop as it appears in Moodle, e.g.
-"corrige o workshop TPC teórico 3" or "review the TPC teórico 3 workshop".
-Part of the name is enough; if it matches more than one workshop, or you
-give no name, the agent lists your workshops by name and course and asks
-which one. In its messages it calls workshops by their name and students by
-name and number, never by Moodle's internal ids. In Claude Code you can also
-type `/lusofona-moodle-reviewer:review-moodle-workshop TPC teórico 3`.
+Peça por palavras suas, indicando o workshop pelo nome que tem no Moodle, por
+exemplo "corrige o workshop TPC teórico 3". Basta parte do nome; se
+corresponder a mais do que um workshop, ou se não indicar nenhum, o agente
+mostra os seus workshops por nome e unidade curricular e pergunta qual é. Nas
+mensagens, refere-se aos workshops pelo nome e aos alunos pelo nome e número,
+nunca pelos ids internos do Moodle. No Claude Code também pode escrever
+`/lusofona-moodle-reviewer:review-moodle-workshop TPC teórico 3`.
 
-A typical run:
+Uma utilização típica:
 
-1. Close the assessment phase (switch to evaluation) and run "Calculate
-   submission grades" and "Calculate assessment grades" in the workshop.
-2. The agent exports the workshop and explains how the final grade will be
-   computed from its settings: the split comes from the workshop's "Nota
-   máxima do trabalho" and "Nota máxima da avaliação", in Configurações >
-   Configurações de avaliação (60 and 40 make 60%/40%), plus its own rules, such as what an undone assessment costs. If
-   you want another split, it tells you what to change in the workshop's
-   settings in Moodle, and exports again.
-3. It tells you that you can add reference material (statement, slides,
-   cheat sheet, model solution: see below). It insists if the rubric refers
-   to material that is not in Moodle.
-4. It grades two or three submissions first and asks you, one question at a
-   time, how to read the criteria it found ambiguous. Your decisions are kept
-   in `notes.md` and applied to every submission.
-5. It grades the rest, then asks about any remaining ambiguity or any
-   inconsistency between graders.
-6. It proposes a bonus for the quality of the peers' written comments (by
-   default up to 10 points on the review grade, in four levels, for
-   comments that are specific and correct) and asks whether you want it,
-   with another maximum or other levels, or not at all. Then it writes a
-   report comparing each peer assessment with its own, with proposed
-   grades.
-7. On your request: plan and dry run. It offers to publish one student first,
-   for you to check in Moodle, then publishes everyone and verifies. Then you
-   recalculate the grades in Moodle and close the workshop.
-8. It asks whether you want the final grades in a CSV, `notas-finais.csv`,
-   on a 0-20 scale: number, name, submission grade, assessment grade and
-   final grade.
+1. Feche a fase de avaliação (passe o workshop à fase seguinte, de avaliação
+   final) e calcule no workshop as notas das submissões e as notas das
+   avaliações.
+2. O agente exporta o workshop e explica como a nota final vai ser calculada
+   a partir das definições: a divisão vem da "Nota máxima do trabalho" e da
+   "Nota máxima da avaliação" do workshop, em Configurações > Configurações
+   de avaliação (60 e 40 dão 60%/40%), e das suas próprias regras, como o que
+   custa uma avaliação por fazer. Se quiser outra divisão, diz-lhe o que
+   mudar nas definições do workshop no Moodle e exporta de novo.
+3. Diz-lhe que pode juntar material de referência (enunciado, slides, folha
+   de consulta, resolução modelo: ver abaixo). Insiste se a rubrica se referir
+   a material que não está no Moodle.
+4. Corrige primeiro duas ou três submissões e pergunta-lhe, uma questão de
+   cada vez, como ler os critérios que achou ambíguos. As suas decisões ficam
+   em `notes.md` e são aplicadas a todas as submissões.
+5. Corrige as restantes e pergunta sobre o que ainda for ambíguo ou sobre
+   incoerências entre os corretores.
+6. Propõe um bónus pela qualidade dos comentários escritos pelos colegas (por
+   omissão, até 10 pontos na nota da avaliação, em quatro níveis, para
+   comentários específicos e corretos) e pergunta se o quer, com outro
+   máximo ou outros níveis, ou se não o quer. Depois escreve um relatório que
+   compara cada avaliação dos colegas com a sua, com as notas propostas.
+7. Quando lho pedir: plano e simulação. Propõe publicar primeiro um aluno,
+   para o confirmar no Moodle, e depois publica todos e verifica. A seguir,
+   recalcule as notas no Moodle e feche o workshop.
+8. Pergunta se quer as notas finais num CSV, `notas-finais.csv`, de 0 a 20:
+   número, nome, nota da submissão, nota da avaliação e nota final.
 
-The grading is blind: the agents that grade never see the peers' grades. If
-your agent can start subagents, they grade in parallel; if not, the agent
-grades one batch at a time before it ever looks at the peers' grades, which
-is slower.
+A correção é cega: os agentes que corrigem nunca veem as notas dos colegas.
+Se o seu agente conseguir lançar subagentes, estes corrigem em paralelo; se
+não, o agente corrige um lote de cada vez, antes de alguma vez olhar para as
+notas dos colegas, o que é mais lento.
 
-A student who submitted nothing is reported as absent, not given 0: what an
-absence means is your decision.
+Um aluno que não submeteu nada aparece como ausente, sem nota 0: o que uma
+ausência significa é uma decisão sua.
 
-How the grades are computed is in
-`skills/review-moodle-workshop/references/grading.md`.
+O cálculo das notas está descrito em
+`skills/review-moodle-workshop/references/grading.md` (em inglês).
 
-## Reference material: statement, slides, cheat sheet
+## Material de referência: enunciado, slides, folha de consulta
 
-The graders read the workshop's instructions and rubric from Moodle. Anything
-else you would hand to a teaching assistant grading with you can make the
-reference review match how you teach. After the export, put it in the
-workshop's `reference` folder, next to the export:
+Os corretores leem do Moodle as instruções e a rubrica do workshop. Tudo o
+que daria a um assistente que corrigisse consigo pode ajudar a correção de
+referência a acompanhar a forma como ensina. Depois da exportação, coloque-o
+na pasta `reference` do workshop, junto da exportação:
 
 ```
 exports/ws61/reference/
-├── enunciado-ficha3.pdf      the exercise statement
-├── slides-aula5.pdf          the class slides, for the notation taught
-├── cheatsheet-uml.png        a cheat sheet
-└── Solucao.java              a model solution or the expected API
+├── enunciado-ficha3.pdf      o enunciado do exercício
+├── slides-aula5.pdf          os slides da aula, para a notação ensinada
+├── cheatsheet-uml.png        uma folha de consulta
+└── Solucao.java              uma resolução modelo ou a API esperada
 ```
 
-- Every grader and comment judge reads all of it, together with the rubric.
-- PDFs, images, text, Markdown and code are read as they are. Export slides
-  to PDF first.
-- The agent tells you about this folder before it grades, and asks for it if
-  the rubric refers to material that is not in Moodle (a starting diagram,
-  slides).
-- Material added after grading changes nothing by itself: ask the agent to
-  regrade the criteria it affects.
+- Todos os corretores e avaliadores de comentários leem tudo, juntamente com
+  a rubrica.
+- PDFs, imagens, texto, Markdown e código são lidos tal como estão. Exporte
+  primeiro os slides para PDF.
+- O agente fala-lhe desta pasta antes de corrigir, e pede-a se a rubrica se
+  referir a material que não está no Moodle (um diagrama de partida, slides).
+- Material acrescentado depois da correção não muda nada por si só: peça ao
+  agente que volte a corrigir os critérios afetados.
 
-Decisions on how to read the rubric ("do not run the code", "a constructor is
-not a method") go in `exports/ws61/notes.md`, which every grader must follow.
-The agent writes it from your answers, and you can edit it too.
+As decisões sobre como ler a rubrica ("não correr o código", "um construtor
+não é um método") ficam em `exports/ws61/notes.md`, que todos os corretores
+têm de seguir. O agente escreve-o a partir das suas respostas, e também o
+pode editar.
 
-## Student data
+## Dados dos alunos
 
-Everything is written to a folder under `exports/` in the folder where you
-started the agent: submissions, names, student numbers and grades. Keep that folder
-private and out of any git repository.
+Tudo é escrito numa pasta dentro de `exports/`, na pasta onde abriu o
+agente: submissões, nomes, números de aluno e notas. Mantenha essa pasta
+privada e fora de qualquer repositório git.
 
-The submissions, and the names and numbers the agent shows you, are also sent
-to the AI provider behind your agent (Anthropic for Claude, OpenAI for
-Codex, and so on) to be processed. The agents that grade get the work
-without the students' names. Before using it, check that your institution's
-data protection rules allow processing student work with that provider
-under the kind of account you use.
+As submissões, e os nomes e números que o agente lhe mostra, são também
+enviados para o fornecedor de IA por trás do seu agente (a Anthropic no caso
+do Claude, a OpenAI no caso do Codex, e assim por diante) para serem
+processados. Os agentes que corrigem recebem os trabalhos sem os nomes dos
+alunos. Antes de usar, confirme que as regras de proteção de dados da sua
+instituição permitem tratar trabalhos de alunos com esse fornecedor, no tipo
+de conta que usa.
 
-## Development
+## Desenvolvimento
 
-The scripts have offline tests on two workshop exports, no Moodle needed:
-a synthetic one (made-up students and work), and the LP2 2026/27 "TPC
-teórico 3 - Diagrama da aparelhagem", with its real rubric of 12 weighted
-criteria and four real, anonymous photos of hand-drawn diagrams under
-made-up students:
+Os scripts têm testes offline sobre duas exportações de workshops, sem
+precisar do Moodle: uma sintética (alunos e trabalhos inventados) e o "TPC
+teórico 3 - Diagrama da aparelhagem" de LP2 2026/27, com a rubrica real de
+12 critérios ponderados e quatro fotografias reais e anónimas de diagramas
+desenhados à mão, atribuídas a alunos inventados:
 
 ```bash
 python3 -m unittest discover tests
 ```
 
-`python3 tests/fixture.py <folder>` (or `<folder> aparelhagem`) writes one of
-them to a folder, to try the skill end to end without touching Moodle. The
-eval `grades-real-diagrams-aparelhagem` grades the four real diagrams and
-checks the facts the teacher settled for each.
+`python3 tests/fixture.py <pasta>` (ou `<pasta> aparelhagem`) escreve uma
+delas numa pasta, para experimentar a skill do princípio ao fim sem tocar no
+Moodle. O eval `grades-real-diagrams-aparelhagem` corrige os quatro diagramas
+reais e confirma os factos que o docente fixou para cada um.
 
-## License
+## Licença
 
 Apache 2.0.

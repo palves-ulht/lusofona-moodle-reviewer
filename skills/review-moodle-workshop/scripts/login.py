@@ -166,14 +166,14 @@ def browser_login(site, connect, timeout=TIMEOUT, open_browser=True, announce=pr
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
         opened = open_browser and webbrowser.open(url)
-        announce(("Opened the Moodle sign-in page in your browser. If you do "
-                  "not see it, open this address:" if opened else
-                  "Open this address in your browser to sign in to Moodle:")
-                 + f"\n  {url}\nWaiting up to {timeout // 60} minutes...",
+        announce(("Abri no browser a página de entrada no Moodle. Se não a "
+                  "vir, abra este endereço:" if opened else
+                  "Abra este endereço no browser para entrar no Moodle:")
+                 + f"\n  {url}\nÀ espera, no máximo {timeout // 60} minutos...",
                  flush=True)
         if not signed_in.wait(timeout):
-            raise MoodleError(f"nobody signed in within {timeout // 60} "
-                              "minutes: run `workshop.py login` again")
+            raise MoodleError(f"ninguém entrou no Moodle em {timeout // 60} "
+                              "minutos: corra de novo `workshop.py login`")
     finally:
         server.shutdown()
         server.server_close()

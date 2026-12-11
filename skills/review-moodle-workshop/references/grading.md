@@ -45,7 +45,7 @@ replaying Moodle's calculation at every level (`--comparison` overrides).
   exception is an assessment of an empty submission: there was nothing to
   assess, so leaving it undone costs nothing.
 - **Absent is not 0.** A student who submitted nothing (no file, no online
-  text) is absent. The report shows "absent" for their submission and final
+  text) is absent. The report shows "ausente" for their submission and final
   grades, the plan writes no submission override for them (their review
   overrides are published as usual), and the submission CSV says `absent`.
   What an absence means for the student's grade is the teacher's decision.

@@ -36,7 +36,7 @@ never in this conversation.
    page, which waits for another try. Nothing typed on the page reaches you:
    you only see what `W login` prints.
 
-4. It prints "Signed in as <name>" and ends. Then run `W list` to confirm.
+4. It prints "Entrou como <name>" and ends. Then run `W list` to confirm.
 
 If they paste their password or the token into the chat anyway, tell them to
 revoke that token (below) and sign in again.
@@ -68,7 +68,7 @@ in the conversation.
   mobile web service", then paste it on the same page, under "Entra no
   Moodle só com a conta Microsoft?" (or, without a browser, run
   `workshop.py login --token` in their own terminal).
-- **"Nobody signed in within 10 minutes"**: run `W login` again.
+- **"ninguém entrou no Moodle em 10 minutos"**: run `W login` again.
 - **"Web services are not enabled"** or a similar error: the site
   configuration changed; the administrators have to re-enable the mobile
   web service.

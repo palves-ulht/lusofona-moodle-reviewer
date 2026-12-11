@@ -100,11 +100,11 @@ class ReviewFiles(unittest.TestCase):
 
     def test_invalid_reviews_name_the_problem(self):
         cases = {
-            "submissionid must be 1001": dict(sid=1001, grades=[3, 1, 2], submissionid=1002),
-            "expected 3 grades": dict(sid=1001, grades=[3, 1]),
-            "criterion 2: grade 5 outside 0..2": dict(sid=1001, grades=[3, 5, 2]),
-            "criterion 1: grade True": dict(sid=1001, grades=[True, 1, 2]),
-            "confidence must be": dict(sid=1001, grades=[3, 1, 2], confidence="sure"),
+            "submissionid tem de ser 1001": dict(sid=1001, grades=[3, 1, 2], submissionid=1002),
+            "esperavam-se 3 notas": dict(sid=1001, grades=[3, 1]),
+            "critério 2: nota 5 fora de 0..2": dict(sid=1001, grades=[3, 5, 2]),
+            "critério 1: nota True": dict(sid=1001, grades=[True, 1, 2]),
+            "confidence tem de ser": dict(sid=1001, grades=[3, 1, 2], confidence="sure"),
         }
         for message, kwargs in cases.items():
             with self.subTest(message):
@@ -117,10 +117,10 @@ class ReviewFiles(unittest.TestCase):
         review = json.loads(path.read_text(encoding="utf-8"))
         review["comments"][2] = " "
         path.write_text(json.dumps(review), encoding="utf-8")
-        with self.assertRaisesRegex(MoodleError, "criterion 3: comment is empty"):
+        with self.assertRaisesRegex(MoodleError, "critério 3: comentário vazio"):
             report.read_reference_review(path, DIMS)
         path.write_text('{"submissionid": 1001, "grades": [3, 1', encoding="utf-8")
-        with self.assertRaisesRegex(MoodleError, "not valid JSON"):
+        with self.assertRaisesRegex(MoodleError, "JSON inválido"):
             report.read_reference_review(path, DIMS)
 
     def test_bonus_must_be_whole_and_in_range(self):
@@ -128,7 +128,7 @@ class ReviewFiles(unittest.TestCase):
         folder.mkdir()
         (folder / "3002.json").write_text(json.dumps(
             {"assessmentid": 3002, "bonus": 11, "reason": "x", "best": ""}), encoding="utf-8")
-        with self.assertRaisesRegex(MoodleError, "whole number from 0 to 10"):
+        with self.assertRaisesRegex(MoodleError, "número inteiro de 0 a 10"):
             report.load_bonus(folder, 10)
 
 
@@ -162,7 +162,7 @@ class Prepare(unittest.TestCase):
 
     def test_online_text_with_only_an_image_is_not_absent(self):
         self.assertEqual([e["submissionid"] for e in self.queue["pending"]], [1001, 1002, 1003])
-        self.assertIn("absent (no file, no text): Diogo Lopes (a22502468, submission 1004)", self.out)
+        self.assertIn("ausente (sem ficheiro nem texto): Diogo Lopes (a22502468, submissão 1004)", self.out)
 
     def test_online_text_image_is_staged_and_linked(self):
         files = self.staged(1003)
@@ -176,7 +176,7 @@ class Prepare(unittest.TestCase):
     def test_unconverted_heic_is_reported_by_student_name(self):
         entry = next(e for e in self.queue["pending"] if e["submissionid"] == 1002)
         self.assertTrue(any("IMG_0042" in p for p in entry["reading_problems"]))
-        self.assertIn("Bruno Costa (a22504567, submission 1002) may be unreadable", self.out)
+        self.assertIn("Bruno Costa (a22504567, submissão 1002) pode estar ilegível", self.out)
 
     def test_zip_is_extracted(self):
         self.assertTrue((self.base / "review" / "files" / "1001" / "projeto" / "src"
@@ -189,8 +189,8 @@ class Prepare(unittest.TestCase):
         queue = json.loads((self.base / "review" / "queue.json").read_text(encoding="utf-8"))
         pending = {e["submissionid"]: e for e in queue["pending"]}
         self.assertNotIn(1001, pending)
-        self.assertIn("outside 0..4", pending[1002]["invalid"])
-        self.assertIn("invalid review of Bruno Costa", out)
+        self.assertIn("fora de 0..4", pending[1002]["invalid"])
+        self.assertIn("correção inválida de Bruno Costa", out)
 
     def test_bonus_queue_skips_low_confidence_and_comment_less(self):
         run(workshop.cmd_decide, export=str(self.export), bonus=10, formula_ok=False, missed=None, strictness=None, reference_weight=None)
@@ -207,7 +207,7 @@ class Prepare(unittest.TestCase):
         out = run(workshop.cmd_confirm, export=str(self.export), student="a22507890")
         self.assertIn("Carla Mendes", out)
         self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["confidence"], "medium")
-        with self.assertRaisesRegex(MoodleError, "must match one submission"):
+        with self.assertRaisesRegex(MoodleError, "tem de corresponder a uma só submissão"):
             run(workshop.cmd_confirm, export=str(self.export), student="a")
 
 
@@ -329,7 +329,7 @@ class AparelhagemWorkshop(unittest.TestCase):
         # 2003 wrote ligarTodos() on paper, in the photo; 2004 never wrote it.
         for sid in (2003, 2004):
             self.assertEqual(self.staged(sid), ["diagrama.jpg"])
-        self.assertNotIn("absent (no file", self.out)
+        self.assertNotIn("ausente (sem ficheiro", self.out)
 
     def test_settled_grades_with_the_criterion_weights(self):
         # 17.75 of 18 weighted points: only the rasura of criterion 1 is missing.
@@ -342,9 +342,9 @@ class AparelhagemWorkshop(unittest.TestCase):
 
     def test_review_must_respect_each_criterion_maximum(self):
         cases = {
-            "expected 12 grades": self.SETTLED[2001][:11],
-            "criterion 6: grade 2 outside 0..1": self.SETTLED[2001][:5] + [2] + self.SETTLED[2001][6:],
-            "criterion 10: grade 3 outside 0..1": self.SETTLED[2001][:9] + [3] + self.SETTLED[2001][10:],
+            "esperavam-se 12 notas": self.SETTLED[2001][:11],
+            "critério 6: nota 2 fora de 0..1": self.SETTLED[2001][:5] + [2] + self.SETTLED[2001][6:],
+            "critério 10: nota 3 fora de 0..1": self.SETTLED[2001][:9] + [3] + self.SETTLED[2001][10:],
         }
         for message, grades in cases.items():
             with self.subTest(message):
@@ -406,7 +406,7 @@ class UnsafeZip(unittest.TestCase):
         src = base / "1_evil.zip"
         with zipfile.ZipFile(src, "w") as z:
             z.writestr("../../escape.txt", "x")
-        with self.assertRaisesRegex(MoodleError, "unsafe path"):
+        with self.assertRaisesRegex(MoodleError, "caminho inseguro"):
             workshop._unzip(src, base / "out")
 
 
@@ -446,13 +446,13 @@ class Absent(unittest.TestCase):
     def test_report_says_absent_not_zero(self):
         text = report.render(self.data, self.references, 2, 15, 4)
         row = next(line for line in text.splitlines()
-                   if line.startswith("| Diogo Lopes") and "Proposed" not in line
+                   if line.startswith("| Diogo Lopes") and "proposta" not in line
                    and line.count("|") == 10)
         cells = [c.strip() for c in row.strip("|").split("|")]
         # Submission (Moodle + reference) and proposed final; the current
         # final is Moodle's own and may well be 0.
-        self.assertEqual(cells[3], "absent")
-        self.assertEqual(cells[7], "absent")
+        self.assertEqual(cells[3], "ausente")
+        self.assertEqual(cells[7], "ausente")
         self.assertNotIn("Claude", text)
 
     def test_plan_lists_absent_and_overrides_nothing(self):
@@ -679,11 +679,11 @@ class ImageConversion(unittest.TestCase):
 
     def test_without_converter_the_teacher_gets_the_exact_command(self):
         out = self.prepare([])
-        self.assertIn("IMG_0042.HEIC: could not be converted to JPEG "
-                      "(no image converter is installed)", out)
-        self.assertIn("IMG_big.jpg: 4.0 MB and not resized", out)
+        self.assertIn("IMG_0042.HEIC: não foi possível converter para JPEG "
+                      "(não há nenhum conversor de imagens instalado)", out)
+        self.assertIn("IMG_big.jpg: 4.0 MB e não foi reduzida", out)
         self.assertIn("-m pip install pillow pillow-heif", out)
-        self.assertIn("run prepare again", out)
+        self.assertIn("corra o prepare de novo", out)
 
     def test_a_new_converter_restages_once(self):
         self.prepare([])
@@ -724,17 +724,17 @@ class CommentBonus(unittest.TestCase):
     def test_undecided_queues_nothing_and_says_so(self):
         out, pending = self.queue()
         self.assertEqual(pending, [])
-        self.assertIn("comment bonus: not chosen yet", out)
+        self.assertIn("bónus dos comentários: ainda não escolhido", out)
 
     def test_none_queues_nothing_and_report_says_no_bonus(self):
         run(workshop.cmd_decide, export=str(self.export), bonus=0, formula_ok=False, missed=None, strictness=None, reference_weight=None)
         out, pending = self.queue()
         self.assertEqual(pending, [])
-        self.assertIn("comment bonus: none", out)
+        self.assertIn("bónus dos comentários: nenhum", out)
         data = json.loads(self.export.read_text(encoding="utf-8"))
         refs = report.load_reference_reviews(self.base / report.REVIEWS, DIMS)
         text = report.render(data, refs, 2, 15, 4, bonus_max=0)
-        self.assertIn("with no bonus for comments", text)
+        self.assertIn("sem bónus pelos comentários", text)
 
     def test_lower_maximum_sends_judgements_above_it_back(self):
         run(workshop.cmd_decide, export=str(self.export), bonus=10, formula_ok=False, missed=None, strictness=None, reference_weight=None)
@@ -778,25 +778,25 @@ class FinalGradeFormula(unittest.TestCase):
     def test_formula_follows_the_workshop_maxima(self):
         out = run(workshop.cmd_formula, export=str(self.export), strictness=None,
                   reference_weight=None, comparison=None)
-        self.assertIn("out of 100, so 60% submission and 40% reviews", out)
+        self.assertIn("em 100, ou seja 60% submissão e 40% avaliações", out)
         data = json.loads(self.export.read_text(encoding="utf-8"))
         data["settings"].update(grade=80, gradinggrade=20)
         self.export.write_text(json.dumps(data), encoding="utf-8")
         out = run(workshop.cmd_formula, export=str(self.export), strictness=None,
                   reference_weight=None, comparison=None)
-        self.assertIn("80% submission and 20% reviews", out)
+        self.assertIn("80% submissão e 20% avaliações", out)
         plan = report.publish_plan(data, report.load_reference_reviews(
             self.base / report.REVIEWS, DIMS), 2, 4)
         self.assertEqual(plan["maxima"], {"submission": 80, "assessment": 20})
 
     def test_confirmation_goes_stale_when_the_maxima_change(self):
-        self.assertIn("not confirmed", self.stderr_of(workshop.cmd_report))
+        self.assertIn("ainda não foi confirmada", self.stderr_of(workshop.cmd_report))
         self.decide(formula_ok=True, bonus=0)
         self.assertEqual(self.stderr_of(workshop.cmd_report), "")
         data = json.loads(self.export.read_text(encoding="utf-8"))
         data["settings"].update(grade=50, gradinggrade=50)
         self.export.write_text(json.dumps(data), encoding="utf-8")
-        self.assertIn("now has 50/50", self.stderr_of(workshop.cmd_report))
+        self.assertIn("tem agora 50/50", self.stderr_of(workshop.cmd_report))
 
     def test_knobs_come_from_the_decision_unless_a_flag_tries_another(self):
         self.decide(strictness=1.5)
@@ -806,7 +806,7 @@ class FinalGradeFormula(unittest.TestCase):
         with contextlib.redirect_stderr(err):
             args = argparse.Namespace(strictness=3.0, reference_weight=None)
             self.assertEqual(workshop._knobs(args, self.base), [3.0, 4.0])
-        self.assertIn("differs from the 1.5 the teacher decided", err.getvalue())
+        self.assertIn("é diferente do 1.5 que o docente decidiu", err.getvalue())
 
     def test_review_rule_keeps_the_final_of_who_missed_an_assessment(self):
         data = json.loads(self.export.read_text(encoding="utf-8"))
