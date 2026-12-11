@@ -41,7 +41,7 @@ CONFIDENCE = ("high", "medium", "low")
 
 def _read_json(path):
     try:
-        value = json.loads(Path(path).read_text())
+        value = json.loads(Path(path).read_text(encoding="utf-8-sig"))
     except (OSError, ValueError) as error:
         raise MoodleError(f"{Path(path).name}: not valid JSON ({error})")
     if not isinstance(value, dict):

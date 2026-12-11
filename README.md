@@ -99,8 +99,10 @@ Run it once, and the next `prepare` converts the photos it could not before.
 
 ## First use: connect to Moodle
 
-Start your agent in a folder of your own for this work, for example
-`~/moodle-reviews`, and ask, in English or Portuguese:
+Start your agent in a folder of your own for this work, for example a
+`moodle-reviews` folder in your home folder (`/Users/<you>/moodle-reviews`
+on macOS, `C:\Users\<you>\moodle-reviews` on Windows), and ask, in English
+or Portuguese:
 
 ```
 review Moodle workshop
@@ -110,7 +112,9 @@ The first time, the agent opens a **"Ligar ao Moodle"** page in your
 browser. Sign in there with the username and password you use on Moodle;
 the page tells you when you can close it. It gets a personal token from
 Moodle (the same kind the Moodle mobile app uses) and saves only the token,
-in `~/.config/lusofona-moodle-reviewer/config.json`, readable only by you.
+readable only by you, in `.config/lusofona-moodle-reviewer/config.json`
+under your home folder (on Windows,
+`C:\Users\<you>\.config\lusofona-moodle-reviewer\config.json`).
 The page runs on your own computer and sends your password straight to
 Moodle: it is never stored and never goes through the agent. Never paste the
 password or the token into the chat.

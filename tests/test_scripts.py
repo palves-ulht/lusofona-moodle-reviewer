@@ -44,7 +44,7 @@ def write_review(base, sid, grades, confidence="high", **extra):
               "confidence": confidence, "summary": "...", **extra}
     path = base / report.REVIEWS / f"{sid}.json"
     path.parent.mkdir(exist_ok=True)
-    path.write_text(json.dumps(review, ensure_ascii=False))
+    path.write_text(json.dumps(review, ensure_ascii=False), encoding="utf-8")
     return path
 
 
@@ -72,7 +72,7 @@ class GradeMaths(unittest.TestCase):
         self.assertEqual(report.best_grading_grades(batch, DIMS, 5), {1: 100.0, 2: 100.0})
 
     def test_comparison_level_is_inferred_from_what_moodle_stored(self):
-        data = json.loads(fixture.build(tempfile.mkdtemp()).read_text())
+        data = json.loads(fixture.build(tempfile.mkdtemp()).read_text(encoding="utf-8"))
         for sub in data["submissions"]:
             stored = report.best_grading_grades(report._peer_batch(sub), DIMS, 3)
             for a in sub["assessments"]:
@@ -114,12 +114,12 @@ class ReviewFiles(unittest.TestCase):
 
     def test_empty_comment_and_broken_json(self):
         path = write_review(self.base, 1001, [3, 1, 2])
-        review = json.loads(path.read_text())
+        review = json.loads(path.read_text(encoding="utf-8"))
         review["comments"][2] = " "
-        path.write_text(json.dumps(review))
+        path.write_text(json.dumps(review), encoding="utf-8")
         with self.assertRaisesRegex(MoodleError, "criterion 3: comment is empty"):
             report.read_reference_review(path, DIMS)
-        path.write_text('{"submissionid": 1001, "grades": [3, 1')
+        path.write_text('{"submissionid": 1001, "grades": [3, 1', encoding="utf-8")
         with self.assertRaisesRegex(MoodleError, "not valid JSON"):
             report.read_reference_review(path, DIMS)
 
@@ -127,7 +127,7 @@ class ReviewFiles(unittest.TestCase):
         folder = self.base / "bonus"
         folder.mkdir()
         (folder / "3002.json").write_text(json.dumps(
-            {"assessmentid": 3002, "bonus": 11, "reason": "x", "best": ""}))
+            {"assessmentid": 3002, "bonus": 11, "reason": "x", "best": ""}), encoding="utf-8")
         with self.assertRaisesRegex(MoodleError, "whole number from 0 to 10"):
             report.load_bonus(folder, 10)
 
@@ -139,19 +139,19 @@ class Prepare(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.base)
         self.export = fixture.build(self.base)
         self.out = run(workshop.cmd_prepare, export=str(self.export))
-        self.queue = json.loads((self.base / "review" / "queue.json").read_text())
+        self.queue = json.loads((self.base / "review" / "queue.json").read_text(encoding="utf-8"))
 
     def staged(self, sid):
         return sorted(p.name for p in (self.base / "review" / "files" / str(sid)).iterdir())
 
     def test_rubric_numbers_criteria_from_1(self):
-        rubric = (self.base / "review" / "rubric.md").read_text()
+        rubric = (self.base / "review" / "rubric.md").read_text(encoding="utf-8")
         self.assertIn("### Criterion 1 - max 4", rubric)
         self.assertIn("### Criterion 3 - max 10", rubric)
         self.assertNotIn("index", rubric)
 
     def test_students_json_names_authors_without_grades(self):
-        students = json.loads((self.base / "review" / "students.json").read_text())
+        students = json.loads((self.base / "review" / "students.json").read_text(encoding="utf-8"))
         self.assertEqual(students["1001"], {"name": "Ana Silva", "number": "a22501234"})
         self.assertNotIn("grade", json.dumps(students))
 
@@ -168,7 +168,7 @@ class Prepare(unittest.TestCase):
         files = self.staged(1003)
         self.assertIn("texto-online.html", files)
         image = next(f for f in files if f.startswith("texto-online-image"))
-        html = (self.base / "review" / "files" / "1003" / "texto-online.html").read_text()
+        html = (self.base / "review" / "files" / "1003" / "texto-online.html").read_text(encoding="utf-8")
         self.assertIn(f'src="{image}"', html)
         self.assertNotIn("1003", [str(e["submissionid"]) for e in self.queue["pending"]
                                   if e.get("reading_problems")])
@@ -186,7 +186,7 @@ class Prepare(unittest.TestCase):
         write_review(self.base, 1001, [3, 1, 2])
         write_review(self.base, 1002, [9, 1, 2])
         out = run(workshop.cmd_prepare, export=str(self.export))
-        queue = json.loads((self.base / "review" / "queue.json").read_text())
+        queue = json.loads((self.base / "review" / "queue.json").read_text(encoding="utf-8"))
         pending = {e["submissionid"]: e for e in queue["pending"]}
         self.assertNotIn(1001, pending)
         self.assertIn("outside 0..4", pending[1002]["invalid"])
@@ -197,7 +197,7 @@ class Prepare(unittest.TestCase):
         write_review(self.base, 1001, [3, 1, 2])
         write_review(self.base, 1003, [2, 2, 5], confidence="low")
         run(workshop.cmd_prepare, export=str(self.export))
-        bonus = json.loads((self.base / "review" / "bonus-queue.json").read_text())
+        bonus = json.loads((self.base / "review" / "bonus-queue.json").read_text(encoding="utf-8"))
         # 3001 and 3002 have comments; 3003 is the teacher's; 1003's review is low.
         self.assertEqual([e["assessmentid"] for e in bonus["pending"]], [3001, 3002])
         self.assertEqual(bonus["pending"][1]["comments"][0]["criterion"], 1)
@@ -206,7 +206,7 @@ class Prepare(unittest.TestCase):
         path = write_review(self.base, 1003, [2, 2, 5], confidence="low")
         out = run(workshop.cmd_confirm, export=str(self.export), student="a22507890")
         self.assertIn("Carla Mendes", out)
-        self.assertEqual(json.loads(path.read_text())["confidence"], "medium")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["confidence"], "medium")
         with self.assertRaisesRegex(MoodleError, "must match one submission"):
             run(workshop.cmd_confirm, export=str(self.export), student="a")
 
@@ -295,7 +295,7 @@ class AparelhagemWorkshop(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.base)
         self.export = fixture.build_aparelhagem(self.base)
         self.out = run(workshop.cmd_prepare, export=str(self.export))
-        self.queue = json.loads((self.base / "review" / "queue.json").read_text())
+        self.queue = json.loads((self.base / "review" / "queue.json").read_text(encoding="utf-8"))
 
     def staged(self, sid):
         return sorted(p.name for p in (self.base / "review" / "files" / str(sid)).iterdir())
@@ -309,7 +309,7 @@ class AparelhagemWorkshop(unittest.TestCase):
                 self.assertFalse({0xE1, 0xE2, 0xED} & set(markers), markers)
 
     def test_rubric_lists_the_twelve_criteria_with_maxima_and_weights(self):
-        rubric = (self.base / "review" / "rubric.md").read_text()
+        rubric = (self.base / "review" / "rubric.md").read_text(encoding="utf-8")
         for n, d in enumerate(self.DIMS, 1):
             self.assertIn(f"### Criterion {n} - max {int(d['max'])}, weight {int(d['weight'])}",
                           rubric)
@@ -322,7 +322,7 @@ class AparelhagemWorkshop(unittest.TestCase):
         self.assertTrue(all(not e.get("reading_problems") for e in self.queue["pending"]))
         for sid in (2001, 2002):
             self.assertEqual(self.staged(sid), ["diagrama.jpg", "texto-online.html"])
-            code = (self.base / "review" / "files" / str(sid) / "texto-online.html").read_text()
+            code = (self.base / "review" / "files" / str(sid) / "texto-online.html").read_text(encoding="utf-8")
             self.assertIn("ligar();", code)
 
     def test_photo_without_online_text_is_not_absent(self):
@@ -356,7 +356,7 @@ class AparelhagemWorkshop(unittest.TestCase):
         for sid, grades in self.SETTLED.items():
             write_review(self.base, sid, grades, confidence="medium" if sid >= 2003 else "high")
         run(workshop.cmd_prepare, export=str(self.export))
-        queue = json.loads((self.base / "review" / "queue.json").read_text())
+        queue = json.loads((self.base / "review" / "queue.json").read_text(encoding="utf-8"))
         self.assertEqual(queue["pending"], [])
 
     def test_generous_peer_scores_worse_than_the_careful_one(self):
@@ -378,8 +378,8 @@ class AparelhagemWorkshop(unittest.TestCase):
         # aparelhagem` when the fixture changes.
         shipped = (SCRIPTS_DIR.parent / "evals" / "grades-real-diagrams-aparelhagem"
                    / "files" / "exports" / "ws901")
-        self.assertEqual(json.loads((shipped / "workshop.json").read_text()),
-                         json.loads(self.export.read_text()))
+        self.assertEqual(json.loads((shipped / "workshop.json").read_text(encoding="utf-8")),
+                         json.loads(self.export.read_text(encoding="utf-8")))
         for sid in self.SETTLED:
             name = f"{sid}_diagrama.jpg"
             self.assertEqual((shipped / "files" / name).read_bytes(),
@@ -388,7 +388,7 @@ class AparelhagemWorkshop(unittest.TestCase):
     def test_plan_gives_every_author_a_grade_and_feedback_per_criterion(self):
         for sid, grades in self.SETTLED.items():
             write_review(self.base, sid, grades)
-        data = json.loads(self.export.read_text())
+        data = json.loads(self.export.read_text(encoding="utf-8"))
         references = report.load_reference_reviews(self.base / report.REVIEWS, self.DIMS)
         plan = report.publish_plan(data, references, 2, 4)
         numbers = {s["number"] for s in plan["submissions"]}
@@ -416,7 +416,7 @@ class Plan(unittest.TestCase):
         base = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, base)
         export = fixture.build(base)
-        data = json.loads(export.read_text())
+        data = json.loads(export.read_text(encoding="utf-8"))
         for sid, grades in ((1001, [3, 1, 2]), (1002, [4, 2, 8]), (1003, [2, 2, 5])):
             write_review(base, sid, grades)
         references = report.load_reference_reviews(base / report.REVIEWS, DIMS)
@@ -438,7 +438,7 @@ class Absent(unittest.TestCase):
         self.base = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.base)
         self.export = fixture.build(self.base)
-        self.data = json.loads(self.export.read_text())
+        self.data = json.loads(self.export.read_text(encoding="utf-8"))
         for sid, grades in ((1001, [3, 1, 2]), (1002, [4, 2, 8]), (1003, [2, 2, 5])):
             write_review(self.base, sid, grades)
         self.references = report.load_reference_reviews(self.base / report.REVIEWS, DIMS)
@@ -464,15 +464,15 @@ class Absent(unittest.TestCase):
     def test_csv_writes_absent(self):
         plan = report.publish_plan(self.data, self.references, 2, 4)
         path = self.base / "publish.json"
-        path.write_text(json.dumps(plan))
+        path.write_text(json.dumps(plan), encoding="utf-8")
         run(workshop.cmd_csv, plan=str(path), scale=20)
-        rows = (self.base / "submission-grades.csv").read_text().splitlines()
+        rows = (self.base / "submission-grades.csv").read_text(encoding="utf-8").splitlines()
         self.assertIn("a22502468,absent", rows)
 
     def test_final_grades_csv_has_five_columns_on_0_to_20(self):
         plan = report.publish_plan(self.data, self.references, 2, 4)
         path = self.base / "publish.json"
-        path.write_text(json.dumps(plan))
+        path.write_text(json.dumps(plan), encoding="utf-8")
         run(workshop.cmd_csv, plan=str(path), scale=20)
         with open(self.base / "notas-finais.csv", encoding="utf-8-sig") as f:
             rows = list(csv.reader(f))
@@ -605,6 +605,38 @@ class LoginErrors(unittest.TestCase):
         save.assert_not_called()
 
 
+class TextEncoding(unittest.TestCase):
+    """Every text file is UTF-8 on every system. Without an explicit
+    encoding Python uses the system's: on Windows before Python 3.15 that is
+    cp1252, which garbles the accents in files the agents write and fails on
+    names outside it."""
+
+    def test_every_text_file_call_names_its_encoding(self):
+        import ast
+        missing = []
+        for path in sorted(Path(SCRIPTS_DIR).glob("*.py")):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for call in ast.walk(tree):
+                if not isinstance(call, ast.Call):
+                    continue
+                func = call.func
+                name = func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+                owner = getattr(getattr(func, "value", None), "id", "")
+                keywords = {k.arg for k in call.keywords}
+                if name in ("read_text", "write_text"):
+                    text = True
+                elif name == "open" and owner == "" or name == "fdopen":
+                    mode = call.args[1] if len(call.args) > 1 else None
+                    text = not (isinstance(mode, ast.Constant) and "b" in mode.value)
+                elif name == "run":
+                    text = bool(keywords & {"text", "universal_newlines"})
+                else:
+                    continue
+                if text and "encoding" not in keywords:
+                    missing.append(f"{path.name}:{call.lineno} {name}()")
+        self.assertEqual(missing, [])
+
+
 class Migration(unittest.TestCase):
 
     def test_old_claude_folder_is_moved(self):
@@ -612,7 +644,7 @@ class Migration(unittest.TestCase):
         self.addCleanup(shutil.rmtree, base)
         export = fixture.build(base)
         (base / "claude").mkdir()
-        (base / "claude" / "1001.json").write_text("{}")
+        (base / "claude" / "1001.json").write_text("{}", encoding="utf-8")
         run(workshop.cmd_prepare, export=str(export))
         self.assertFalse((base / "claude").exists())
         self.assertTrue((base / report.REVIEWS / "1001.json").exists())
@@ -627,11 +659,11 @@ class ImageConversion(unittest.TestCase):
         self.export = fixture.build(self.base)
         # A 4 MB phone photo next to Bruno Costa's diagram.
         (self.base / "files" / "1002_IMG_big.jpg").write_bytes(b"\xff" * 4_000_000)
-        data = json.loads(self.export.read_text())
+        data = json.loads(self.export.read_text(encoding="utf-8"))
         sub = next(s for s in data["submissions"] if s["id"] == 1002)
         sub["attachmentfiles"].append({"filename": "IMG_big.jpg", "mimetype": "image/jpeg",
                                        "fileurl": "x", "localpath": "files/1002_IMG_big.jpg"})
-        self.export.write_text(json.dumps(data))
+        self.export.write_text(json.dumps(data), encoding="utf-8")
         self.calls = 0
 
     def prepare(self, converters):
@@ -686,7 +718,7 @@ class CommentBonus(unittest.TestCase):
 
     def queue(self):
         out = run(workshop.cmd_prepare, export=str(self.export))
-        pending = json.loads((self.base / "review" / "bonus-queue.json").read_text())["pending"]
+        pending = json.loads((self.base / "review" / "bonus-queue.json").read_text(encoding="utf-8"))["pending"]
         return out, [e["assessmentid"] for e in pending]
 
     def test_undecided_queues_nothing_and_says_so(self):
@@ -699,7 +731,7 @@ class CommentBonus(unittest.TestCase):
         out, pending = self.queue()
         self.assertEqual(pending, [])
         self.assertIn("comment bonus: none", out)
-        data = json.loads(self.export.read_text())
+        data = json.loads(self.export.read_text(encoding="utf-8"))
         refs = report.load_reference_reviews(self.base / report.REVIEWS, DIMS)
         text = report.render(data, refs, 2, 15, 4, bonus_max=0)
         self.assertIn("with no bonus for comments", text)
@@ -708,7 +740,7 @@ class CommentBonus(unittest.TestCase):
         run(workshop.cmd_decide, export=str(self.export), bonus=10, formula_ok=False, missed=None, strictness=None, reference_weight=None)
         (self.base / "bonus").mkdir(exist_ok=True)
         (self.base / "bonus" / "3002.json").write_text(json.dumps(
-            {"assessmentid": 3002, "bonus": 7, "reason": "x", "best": "y"}))
+            {"assessmentid": 3002, "bonus": 7, "reason": "x", "best": "y"}), encoding="utf-8")
         self.assertEqual(self.queue()[1], [3001])
         out = run(workshop.cmd_decide, export=str(self.export), bonus=5, formula_ok=False, missed=None, strictness=None, reference_weight=None)
         self.assertIn("3002.json", out)
@@ -717,7 +749,7 @@ class CommentBonus(unittest.TestCase):
     def test_old_exports_with_judgements_keep_a_bonus_of_10(self):
         (self.base / "bonus").mkdir(exist_ok=True)
         (self.base / "bonus" / "3002.json").write_text(json.dumps(
-            {"assessmentid": 3002, "bonus": 7, "reason": "x", "best": "y"}))
+            {"assessmentid": 3002, "bonus": 7, "reason": "x", "best": "y"}), encoding="utf-8")
         self.assertEqual(workshop._bonus_max(self.base), 10)
 
 
@@ -747,9 +779,9 @@ class FinalGradeFormula(unittest.TestCase):
         out = run(workshop.cmd_formula, export=str(self.export), strictness=None,
                   reference_weight=None, comparison=None)
         self.assertIn("out of 100, so 60% submission and 40% reviews", out)
-        data = json.loads(self.export.read_text())
+        data = json.loads(self.export.read_text(encoding="utf-8"))
         data["settings"].update(grade=80, gradinggrade=20)
-        self.export.write_text(json.dumps(data))
+        self.export.write_text(json.dumps(data), encoding="utf-8")
         out = run(workshop.cmd_formula, export=str(self.export), strictness=None,
                   reference_weight=None, comparison=None)
         self.assertIn("80% submission and 20% reviews", out)
@@ -761,9 +793,9 @@ class FinalGradeFormula(unittest.TestCase):
         self.assertIn("not confirmed", self.stderr_of(workshop.cmd_report))
         self.decide(formula_ok=True, bonus=0)
         self.assertEqual(self.stderr_of(workshop.cmd_report), "")
-        data = json.loads(self.export.read_text())
+        data = json.loads(self.export.read_text(encoding="utf-8"))
         data["settings"].update(grade=50, gradinggrade=50)
-        self.export.write_text(json.dumps(data))
+        self.export.write_text(json.dumps(data), encoding="utf-8")
         self.assertIn("now has 50/50", self.stderr_of(workshop.cmd_report))
 
     def test_knobs_come_from_the_decision_unless_a_flag_tries_another(self):
@@ -777,7 +809,7 @@ class FinalGradeFormula(unittest.TestCase):
         self.assertIn("differs from the 1.5 the teacher decided", err.getvalue())
 
     def test_review_rule_keeps_the_final_of_who_missed_an_assessment(self):
-        data = json.loads(self.export.read_text())
+        data = json.loads(self.export.read_text(encoding="utf-8"))
         refs = report.load_reference_reviews(self.base / report.REVIEWS, DIMS)
         # Diogo Lopes left assessment 3005 undone.
         for rule, zeroed in (("final", True), ("review", False)):
@@ -797,7 +829,7 @@ class ConfigRename(unittest.TestCase):
         old = home / "deisi-moodle-reviewer" / "config.json"
         new = home / "lusofona-moodle-reviewer" / "config.json"
         old.parent.mkdir()
-        old.write_text(json.dumps({"token": "abc"}))
+        old.write_text(json.dumps({"token": "abc"}), encoding="utf-8")
         with mock.patch.object(moodle, "CONFIG", new), \
                 mock.patch.object(moodle, "OLD_CONFIG", old):
             self.assertEqual(moodle.load_config(), {"token": "abc"})

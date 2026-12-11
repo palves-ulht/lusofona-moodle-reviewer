@@ -200,7 +200,7 @@ def cmd_export(m, args):
                "submissions": submissions,
                "report": report}
     (out / "workshop.json").write_text(
-        json.dumps(payload, indent=1, ensure_ascii=False))
+        json.dumps(payload, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"{len(submissions)} submissions, "
           f"{sum(len(s['assessments']) for s in submissions)} peer assessments "
           f"-> {out}/workshop.json")
@@ -359,7 +359,7 @@ def _sips_to_jpeg(src, dest):
     turning the pixels, so turn them here, and only shrink: `-Z` alone also
     enlarges small images."""
     sizes = subprocess.run(["sips", "-g", "pixelWidth", "-g", "pixelHeight", str(src)],
-                           capture_output=True, text=True).stdout
+                           capture_output=True, encoding="utf-8").stdout
     side = max([int(n) for n in re.findall(r"pixel(?:Width|Height): (\d+)", sizes)] or [0])
     resize = ["-Z", "2000"] if side == 0 or side > 2000 else []
     done = subprocess.run(["sips", "-s", "format", "jpeg", *resize, str(src),
@@ -518,7 +518,7 @@ def _submission_files(sub, base, review, new_converter=False):
             local[f["filename"]] = path.name
             staged.append(str(path))
         text = dest_dir / ONLINE_TEXT
-        text.write_text(_localise_images(sub["content"], local))
+        text.write_text(_localise_images(sub["content"], local), encoding="utf-8")
         staged.append(str(text))
     return sorted(staged)
 
@@ -577,7 +577,7 @@ def _reading_problems(dest_dir):
                         f"image this big")
     text = dest_dir / ONLINE_TEXT
     if text.exists():
-        for match in IMG_SRC.finditer(text.read_text()):
+        for match in IMG_SRC.finditer(text.read_text(encoding="utf-8-sig")):
             src = match.group(2)
             if "/" in src or ":" in src or not (dest_dir / src).exists():
                 problems.append(f"{ONLINE_TEXT}: image {_image_name(src)!r} was "
@@ -595,7 +595,7 @@ def cmd_prepare(args):
     its queue. Idempotent: re-run it to see what is still pending.
     """
     path = Path(args.export)
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     dims = data["dimensions"]
     base = path.parent
     review = base / "review"
@@ -618,18 +618,18 @@ def cmd_prepare(args):
     for d in dims:
         lines += [f"### Criterion {d['idx'] + 1} - max {d['max']:g}, "
                   f"weight {d['weight']:g}", "", d["description"], ""]
-    (review / "rubric.md").write_text("\n".join(lines))
+    (review / "rubric.md").write_text("\n".join(lines), encoding="utf-8")
 
     # The converters available at the last run: a new one is a reason to
     # stage again the images that could not be converted then.
     record = review / "converters.json"
     converters = _converters()
-    before = set(json.loads(record.read_text())) if record.exists() else set()
+    before = set(json.loads(record.read_text(encoding="utf-8-sig"))) if record.exists() else set()
     new_converter = bool(set(converters) - before)
 
     students = {str(s["id"]): _author(s) for s in data["submissions"]}
     (review / "students.json").write_text(json.dumps(
-        students, indent=1, ensure_ascii=False))
+        students, indent=1, ensure_ascii=False), encoding="utf-8")
 
     def who(sid):
         return f"{students[str(sid)]['name']} ({students[str(sid)]['number']}, submission {sid})"
@@ -658,7 +658,7 @@ def cmd_prepare(args):
             if found:
                 entry["reading_problems"] = found
             queue.append(entry)
-    record.write_text(json.dumps(converters))
+    record.write_text(json.dumps(converters), encoding="utf-8")
     known = {str(s["id"]) for s in data["submissions"]}
     strays = sorted(p.name for p in (base / REVIEWS).glob("*.json")
                     if p.stem not in known)
@@ -671,7 +671,7 @@ def cmd_prepare(args):
         "reference": reference,
         "notes": str(notes) if notes.exists() else None,
         "dimensions": len(dims),
-        "pending": queue}, indent=1, ensure_ascii=False))
+        "pending": queue}, indent=1, ensure_ascii=False), encoding="utf-8")
     bonus_max = _bonus_max(base)
     bonus_queue, bonus_invalid = ((_bonus_queue(data, base, files_of, reviews, bonus_max))
                                   if bonus_max else ([], []))
@@ -679,7 +679,7 @@ def cmd_prepare(args):
         "workshop": data["name"], "rubric": str(review / "rubric.md"),
         "notes": str(notes) if notes.exists() else None,
         "max": bonus_max or 0,
-        "pending": bonus_queue}, indent=1, ensure_ascii=False))
+        "pending": bonus_queue}, indent=1, ensure_ascii=False), encoding="utf-8")
 
     total = len(data["submissions"])
     print(f"{total} submissions: {len(reviews)} with a reference review, "
@@ -781,20 +781,20 @@ def _submission_of(data, who):
 def cmd_confirm(args):
     """Mark a low-confidence reference review of a submission as checked by the
     teacher, so it counts like any other. The grades are left as they are."""
-    data = json.loads(Path(args.export).read_text())
+    data = json.loads(Path(args.export).read_text(encoding="utf-8-sig"))
     sub = _submission_of(data, args.student)
     author = _author(sub)
     path = Path(args.export).parent / REVIEWS / f"{sub['id']}.json"
     if not path.exists():
         raise MoodleError(f"{author['name']} ({author['number']}): {path} does not exist")
-    review = json.loads(path.read_text())
+    review = json.loads(path.read_text(encoding="utf-8-sig"))
     if review.get("confidence") != "low":
         print(f"{author['name']} ({author['number']}): confidence is already "
               f"{review.get('confidence')!r}")
         return
     review["confidence"] = "medium"
     review["confirmed_by_teacher"] = True
-    path.write_text(json.dumps(review, indent=1, ensure_ascii=False))
+    path.write_text(json.dumps(review, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"{author['name']} ({author['number']}): confirmed by the teacher, "
           f"now counts as medium confidence")
 
@@ -806,7 +806,7 @@ def _decisions(base):
     version 1.1 always had a bonus of up to 10: if they already hold
     judgements and nothing was decided, that is what they get."""
     path = base / results.DECISIONS_FILE
-    decided = json.loads(path.read_text()) if path.exists() else {}
+    decided = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
     if "bonus" not in decided and any((base / "bonus").glob("*.json")):
         decided["bonus"] = results.DEFAULT_BONUS_MAX
     return decided
@@ -869,7 +869,7 @@ def cmd_formula(args):
     """Print how the final grade will be computed, from the workshop's
     settings and the decisions recorded so far, for the teacher to confirm."""
     path = Path(args.export)
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     decided = _decisions(path.parent)
     strictness, reference_weight = _knobs(args, path.parent)
     print(results.formula(data, strictness, reference_weight, args.comparison, decided.get("bonus"),
@@ -885,9 +885,9 @@ def cmd_decide(args):
     path = Path(args.export)
     base = path.parent
     record = base / results.DECISIONS_FILE
-    decided = json.loads(record.read_text()) if record.exists() else {}
+    decided = json.loads(record.read_text(encoding="utf-8-sig")) if record.exists() else {}
     if args.formula_ok:
-        decided["formula"] = list(results.maxima(json.loads(path.read_text())))
+        decided["formula"] = list(results.maxima(json.loads(path.read_text(encoding="utf-8-sig"))))
         print(f"formula confirmed for maxima {decided['formula'][0]:g}/"
               f"{decided['formula'][1]:g} (exporting again with other maxima "
               f"asks for it again)")
@@ -904,7 +904,7 @@ def cmd_decide(args):
             print("comment bonus: none. Existing judgements in bonus/ are ignored.")
         else:
             above = [p.name for p in sorted((base / "bonus").glob("*.json"))
-                     if json.loads(p.read_text()).get("bonus", 0) > args.bonus]
+                     if json.loads(p.read_text(encoding="utf-8-sig")).get("bonus", 0) > args.bonus]
             print(f"comment bonus: up to {args.bonus} points per peer assessment.")
             if above:
                 print(f"  {len(above)} existing judgement(s) above {args.bonus} go "
@@ -920,7 +920,7 @@ def cmd_decide(args):
             or any(getattr(args, name) is not None for name in KNOBS)):
         raise MoodleError("nothing to record: give --formula-ok, --missed, "
                           "--bonus, --strictness or --reference-weight")
-    record.write_text(json.dumps(decided, indent=1))
+    record.write_text(json.dumps(decided, indent=1), encoding="utf-8")
 
 
 def _migrate(base):
@@ -935,7 +935,7 @@ def _migrate(base):
 def _load(args):
     path = Path(args.export)
     _migrate(path.parent)
-    data = json.loads(path.read_text())
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
     references = results.load_reference_reviews(path.parent / REVIEWS, data["dimensions"])
     return path, data, references
 
@@ -949,7 +949,7 @@ def cmd_report(args):
                           _bonus(path.parent), _bonus_max(path.parent) or 0,
                           _missed_rule(path.parent))
     out = Path(args.out or path.parent / f"results-workshop-{results.slug(data['name'])}.md")
-    out.write_text(text)
+    out.write_text(text, encoding="utf-8")
     pending = len(data["submissions"]) - len(references)
     print(f"{len(references)} reference reviews, {pending} submissions without one -> {out}")
 
@@ -963,7 +963,7 @@ def cmd_plan(args):
                                 reference_weight, args.comparison,
                                 _bonus(path.parent), _missed_rule(path.parent))
     out = Path(args.out or path.parent / "publish.json")
-    out.write_text(json.dumps(plan, indent=1, ensure_ascii=False))
+    out.write_text(json.dumps(plan, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"{len(plan['submissions'])} submission and "
           f"{len(plan['assessments'])} assessment overrides, "
           f"{len(plan['skipped'])} submissions skipped, "
@@ -983,7 +983,7 @@ def cmd_publish(m, args):
     stops the run before a single write: the plan was computed from an
     export, and an export that no longer matches Moodle means stale grades.
     """
-    plan = json.loads(Path(args.plan).read_text())
+    plan = json.loads(Path(args.plan).read_text(encoding="utf-8-sig"))
     if args.only:
         plan = _only(plan, args.only)
     workshopid = plan["workshopid"]
@@ -1096,7 +1096,7 @@ def _report_write(what, result):
 def cmd_verify(m, args):
     """Read every override of a publish.json back from Moodle and compare it
     with the plan. Moodle stores overrides as percentages of the maxima."""
-    plan = json.loads(Path(args.plan).read_text())
+    plan = json.loads(Path(args.plan).read_text(encoding="utf-8-sig"))
     if args.only:
         plan = _only(plan, args.only)
     maxsub, maxrev = plan["maxima"]["submission"], plan["maxima"]["assessment"]
@@ -1182,7 +1182,7 @@ def cmd_csv(args):
     review-grades.csv (studentId and one grade) for importing elsewhere. A
     student who submitted nothing is absent, not 0."""
     path = Path(args.plan)
-    plan = json.loads(path.read_text())
+    plan = json.loads(path.read_text(encoding="utf-8-sig"))
     maxsub, maxrev = plan["maxima"]["submission"], plan["maxima"]["assessment"]
     reviews = {}
     for a in plan["assessments"]:
@@ -1204,7 +1204,7 @@ def cmd_csv(args):
         out.writerows(rows)
     print(f"{len(rows)} students -> {final}")
     for name, (column, grades) in tables.items():
-        with open(path.parent / name, "w", newline="") as f:
+        with open(path.parent / name, "w", newline="", encoding="utf-8") as f:
             out = csv.writer(f)
             out.writerow(["studentId", column])
             for number in sorted(grades):
@@ -1238,6 +1238,12 @@ def _grading_args(p):
 
 
 def main():
+    # Names and comments go to the agent through stdout. On Windows a pipe
+    # defaults to the ANSI code page, which fails on any character outside
+    # it: always UTF-8, as everywhere else.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter)

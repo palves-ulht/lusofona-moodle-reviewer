@@ -174,13 +174,13 @@ def build(out):
             "dimensions": DIMENSIONS, "submissions": submissions,
             "report": {"grades": [{"userid": u, "submissiongrade": None,
                                    "gradinggrade": None} for u in (101, 102, 103, 104)]}}
-    (out / "workshop.json").write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    (out / "workshop.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     return out / "workshop.json"
 
 
 # --- TPC teórico 3 - Diagrama da aparelhagem -------------------------------
 
-_RUBRIC = json.loads((ASSETS / "aparelhagem-rubrica.json").read_text())
+_RUBRIC = json.loads((ASSETS / "aparelhagem-rubrica.json").read_text(encoding="utf-8"))
 APARELHAGEM_DIMENSIONS = _RUBRIC["dimensions"]
 APARELHAGEM_MAX = [int(d["max"]) for d in APARELHAGEM_DIMENSIONS]
 
@@ -290,7 +290,7 @@ def build_aparelhagem(out):
             "dimensions": APARELHAGEM_DIMENSIONS, "submissions": submissions,
             "report": {"grades": [{"userid": u, "submissiongrade": None,
                                    "gradinggrade": None} for u in APARELHAGEM_STUDENTS]}}
-    (out / "workshop.json").write_text(json.dumps(data, indent=1, ensure_ascii=False))
+    (out / "workshop.json").write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
     return out / "workshop.json"
 
 

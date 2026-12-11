@@ -41,7 +41,7 @@ def load_config():
         except OSError:
             pass
     try:
-        return json.loads(CONFIG.read_text())
+        return json.loads(CONFIG.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
         return {}
 
@@ -50,7 +50,7 @@ def save_config(config):
     """Write the config readable by its owner only: it holds the token."""
     CONFIG.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(CONFIG, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w") as f:
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=1)
     os.chmod(CONFIG, 0o600)
 
